@@ -1,0 +1,13 @@
+import Header from "@/modules/ccr/components/Header";
+import { CustomerAnalyticsFullSkeleton } from "@/modules/ccr/components/skeletons/FullContentSkeletons";
+
+export default function Loading() {
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] font-sans">
+      <div className="flex min-h-screen flex-col">
+        <Header pageName="Customer Analytics" />
+        <CustomerAnalyticsFullSkeleton isInnerOnly />
+      </div>
+    </div>
+  );
+}

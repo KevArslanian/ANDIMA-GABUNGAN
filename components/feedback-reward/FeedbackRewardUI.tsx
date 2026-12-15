@@ -1,0 +1,99 @@
+"use client";
+
+import Select from "@/components/ui/Select";
+import EmployeePicker from "@/components/feedback-reward/EmployeePicker";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { ArrowRight, Bell, CheckCircle2, CircleAlert, CircleDot, Gift, MessageSquareText } from "lucide-react";
+import { createFeedbackReward, markNotificationRead } from "@/app/feedback-reward/actions";
+import { useLanguage } from "@/components/i18n/LanguageProvider";
+import { badgeClass, buttonClass, cardClass, inputClass, pageTitleClass, type BadgeTone } from "@/components/ui/styles";
+import { feedbackRewardLabel } from "@/lib/feedback-reward-labels";
+import type { EmployeeIdentity, Feedback, FeedbackRewardNotification, Reward } from "@/types/feedback-reward";
+import { dateLabel } from "@/utils/feedback-reward-format";
+import { FEEDBACK_LIMITS, feedbackActionNotice } from "@/utils/feedback-reward-rules";
+import DatePicker from "@/components/ui/DatePicker";
+
+function shiftIsoDate(isoDate: string, days: number) {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  return new Date(date.getTime() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+const statusTone: Record<string, BadgeTone> = { NEW: "slate", READ: "blue", IN_PROGRESS: "amber", COMPLETED: "green", SUBMITTED: "amber", APPROVED: "green", PUBLISHED: "blue", REJECTED: "red", PRIVATE: "slate", PUBLIC: "blue" };
+
+// Inline result notice: white card with a colored icon (emerald = success, red = error).
+const noticeClass = "flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 shadow-lg";
+function NoticeIcon({ type }: { type: "success" | "error" }) { return type === "success" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden="true" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-600" aria-hidden="true" />; }
+
+function useLabels() { const { language, t } = useLanguage(); return { NEW: t("new"), READ: t("read"), IN_PROGRESS: t("inProgress"), COMPLETED: t("completed"), SUBMITTED: t("submitted"), APPROVED: t("approved"), PUBLISHED: t("published"), REJECTED: t("rejected"), PRIVATE: feedbackRewardLabel("PRIVATE", language), PUBLIC: feedbackRewardLabel("PUBLIC", language) } as Record<string, string>; }
+
+// Enum names, dates, and action notices for the server-rendered detail pages,
+// rendered here so they follow the language toggle without a server round trip.
+export function RecordLabel({ value }: { value: string }) { const { language } = useLanguage(); return feedbackRewardLabel(value, language); }
+
+export function RecordDate({ date, includeTime = false }: { date: string; includeTime?: boolean }) { const { language } = useLanguage(); return dateLabel(date, includeTime, language); }
+
+export function ActionNotice({ notice }: { notice: { type: "success" | "error"; id: string; en: string } | null }) { const { language } = useLanguage(); if (!notice) return null; return <p role="status" className={noticeClass}><NoticeIcon type={notice.type} /><span>{language === "id" ? notice.id : notice.en}</span></p>; }
+
+export function StatusBadge({ status }: { status: string }) { const labels = useLabels(); return <span className={badgeClass(statusTone[status] ?? "slate")}>{labels[status] ?? status}</span>; }
+
+export function WorkflowStepper({ status, steps }: { status: string; steps: string[] }) { const labels = useLabels(); const { language } = useLanguage(); const current = Math.max(0, steps.indexOf(status)); return <ol className="grid gap-2 sm:flex sm:items-center" aria-label={language === "id" ? "Alur status" : "Status workflow"}>{steps.map((step, index) => <li key={step} className="flex min-w-0 flex-1 items-center gap-2"><span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${index < current ? "bg-emerald-600 text-white" : index === current ? "bg-[#3B6FF5] text-white" : "bg-slate-100 text-slate-400"}`}>{index + 1}</span><span className={`min-w-0 text-xs font-bold ${index < current ? "text-emerald-700" : index === current ? "text-blue-700" : "text-slate-400"}`}>{labels[step] ?? step}</span>{index < steps.length - 1 && <span className={`hidden h-px flex-1 sm:block ${index < current ? "bg-emerald-300" : "bg-slate-200"}`} />}</li>)}</ol>; }
+
+export function EmptyState({ title, description }: { title?: string; description?: string }) { const { language, t } = useLanguage(); return <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"><span className="mx-auto grid size-12 place-items-center rounded-xl bg-slate-100 text-slate-400"><CircleDot size={22} /></span><h3 className="mt-4 text-sm font-semibold text-slate-700">{title ?? t("noData")}</h3><p className="mx-auto mt-1 max-w-sm text-xs leading-5 text-slate-500">{description ?? (language === "id" ? "Data akan tampil saat aktivitas baru tercatat." : "Data will appear once new activity is recorded.")}</p></div>; }
+
+export function FeedbackTimeline({ records }: { records: Feedback[] }) {
+  const { language, t } = useLanguage();
+  if (!records.length) return <EmptyState title={t("noFeedback")} description={language === "id" ? "Perkembangan dan tindak lanjut pegawai akan muncul di sini." : "Employee growth and follow-up activity will appear here."} />;
+  return <div className="divide-y divide-slate-100">{records.map((record) => <Link key={record.id} href={`/feedback-reward/feedback/${record.id}`} className="group flex min-w-0 items-center gap-3 py-3 first:pt-0 last:pb-0 transition hover:bg-slate-50"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600"><MessageSquareText size={15} /></span><div className="min-w-0 flex-1"><div className="flex min-w-0 items-center gap-2"><h3 className="truncate font-[family-name:var(--font-poppins)] text-sm font-bold text-slate-900">{record.title}</h3><span className="hidden shrink-0 text-[10px] font-bold uppercase tracking-[0.08em] text-blue-600 sm:inline">{feedbackRewardLabel(record.feedback_type, language)}</span></div><p className="mt-0.5 truncate text-xs text-slate-500"><span className="font-semibold text-slate-700">{record.employee?.full_name ?? t("employee")}</span> · {record.date}{record.target_date ? ` · ${t("target")}: ${record.target_date}` : ""}</p></div><StatusBadge status={record.follow_up_status} /><ArrowRight size={16} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" /></Link>)}</div>;
+}
+
+export function RewardCards({ records }: { records: Reward[] }) {
+  const { language, t } = useLanguage();
+  if (!records.length) return <EmptyState title={t("noReward")} description={language === "id" ? "Apresiasi yang diterima akan muncul di sini." : "Recognition received will appear here."} />;
+  return <div className="divide-y divide-slate-100">{records.map((record) => <Link key={record.id} href={`/feedback-reward/reward/${record.id}`} className="group flex min-w-0 items-center gap-3 py-3 first:pt-0 last:pb-0 transition hover:bg-slate-50"><span className="grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-600"><Gift size={15} /></span><div className="min-w-0 flex-1"><div className="flex min-w-0 items-center gap-2"><h3 className="truncate font-[family-name:var(--font-poppins)] text-sm font-bold text-slate-900">{record.title}</h3><span className="hidden shrink-0 text-[10px] font-bold uppercase tracking-[0.08em] text-emerald-700 sm:inline">{feedbackRewardLabel(record.reward_type, language)}</span></div><p className="mt-0.5 truncate text-xs text-slate-500">{record.date} · {record.reason}</p></div><StatusBadge status={record.status} /><ArrowRight size={16} className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600" /></Link>)}</div>;
+}
+
+export function NotificationPanel({ notifications, unreadCount }: { notifications: FeedbackRewardNotification[]; unreadCount: number }) {
+  const { language, t } = useLanguage();
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [message, setMessage] = useState("");
+  // Marks a notification read. With `openHref` (an unread notification that was
+  // clicked) the detail page opens afterwards, so it already shows the new
+  // status; if marking fails, the page still opens.
+  function markRead(id: string, openHref?: string) {
+    const form = new FormData();
+    form.set("id", id);
+    setMessage("");
+    startTransition(async () => {
+      try {
+        const result = await markNotificationRead(form);
+        if ("error" in result && !openHref) {
+          setMessage(language === "id" ? result.error : "Could not mark the notification as read. Please try again.");
+          return;
+        }
+        // Beri tahu lonceng notifikasi gabungan agar daftar notifikasinya ikut diperbarui.
+        window.dispatchEvent(new Event("d3:feedback-notifications-changed"));
+        if (openHref) router.push(openHref);
+        else router.refresh();
+      } catch {
+        if (openHref) { router.push(openHref); return; }
+        setMessage(language === "id" ? "Notifikasi belum dapat diperbarui. Silakan coba lagi." : "Could not update the notification. Please try again.");
+      }
+    });
+  }
+  return <section className={`${cardClass} p-5`}>
+    <div className="flex items-center justify-between gap-3"><div><p className={pageTitleClass.eyebrow}>{t("notifications")}</p><h2 className="mt-1 font-[family-name:var(--font-poppins)] text-base font-bold text-slate-900">{unreadCount ? `${unreadCount} ${t("unread")}` : language === "id" ? "Semua terbaca" : "All caught up"}</h2></div><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600"><Bell size={18} /></span></div>
+    {message && <p role="alert" className="mt-3 text-sm text-red-700">{message}</p>}
+    {notifications.length ? <div className="mt-4 divide-y divide-slate-100">{notifications.slice(0, 4).map((item) => { const href = `/feedback-reward/${item.entity_type === "FEEDBACK" ? "feedback" : "reward"}/${item.entity_id}`; return <div key={item.id} className="py-3 first:pt-0"><Link href={href} onClick={(event) => { if (item.read_at || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return; event.preventDefault(); markRead(item.id, href); }} aria-disabled={pending} className={`block text-sm leading-5 hover:underline ${item.read_at ? "text-slate-500" : "font-semibold text-slate-800"}`}>{item.message}</Link><div className="mt-1 flex flex-wrap items-center gap-3"><span className="text-xs text-slate-400">{dateLabel(item.created_at, true, language)}</span>{!item.read_at && <button type="button" disabled={pending} onClick={() => markRead(item.id)} className="text-xs font-semibold text-blue-700 hover:underline disabled:opacity-50">{language === "id" ? "Tandai sudah dibaca" : "Mark as read"}</button>}</div></div>; })}</div> : <p className="mt-4 text-sm text-slate-500">{t("noNotifications")}</p>}
+  </section>;
+}
+
+export function CreateRecordWizard({ kind, employees }: { kind: "feedback" | "reward"; employees: EmployeeIdentity[] }) {
+  const router = useRouter(); const { language, t } = useLanguage(); const [step, setStep] = useState(1); const [employeeId, setEmployeeId] = useState(""); const [feedbackType, setFeedbackType] = useState("PERFORMANCE_NOTE"); const [category, setCategory] = useState("OTHER"); const [rewardType, setRewardType] = useState("OTHER"); const [titleValue, setTitleValue] = useState(""); const [contentValue, setContentValue] = useState(""); const [followUpValue, setFollowUpValue] = useState(""); const [dateValue, setDateValue] = useState(""); const [today] = useState(() => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date())); const minDate = shiftIsoDate(today, -FEEDBACK_LIMITS.maxPastDays); const maxTargetDate = shiftIsoDate(today, FEEDBACK_LIMITS.maxFutureDays); const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null); const [isPending, startTransition] = useTransition(); const feedback = kind === "feedback"; const label = feedback ? t("feedback") : t("reward");
+  const copy = language === "id" ? { employee: "Pegawai", choose: "Pilih pegawai", type: "Tipe umpan balik", category: "Kategori", reward: "Jenis apresiasi", details: "Detail", title: "Judul", date: "Tanggal", target: "Target tanggal", content: "Isi umpan balik", reason: "Alasan / pencapaian", followUp: "Tindak lanjut", next: "Lanjutkan", back: "Kembali", review: "Pastikan informasi sudah benar sebelum menyimpan." } : { employee: "Employee", choose: "Choose employee", type: "Feedback type", category: "Category", reward: "Recognition type", details: "Details", title: "Title", date: "Date", target: "Target date", content: "Feedback details", reason: "Reason / achievement", followUp: "Follow-up", next: "Continue", back: "Back", review: "Make sure the information is correct before saving." };
+  function submit(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); const formElement = event.currentTarget; startTransition(async () => { const result = await createFeedbackReward(kind, new FormData(formElement)); if ("error" in result) setMessage({ type: "error", text: (language === "id" ? result.error : feedbackActionNotice("en", result.code)?.text) ?? t("saveFailed") }); else { setMessage({ type: "success", text: feedback ? t("feedbackSaved") : t("rewardSaved") }); formElement.reset(); setEmployeeId(""); setCategory("OTHER"); setRewardType("OTHER"); setTitleValue(""); setContentValue(""); setFollowUpValue(""); setDateValue(""); setStep(1); router.refresh(); } }); }
+  const input = inputClass("font-normal"); const fieldLabel = "grid gap-1.5 text-xs font-semibold text-slate-700";
+  return <section className={cardClass}><div className="border-b border-slate-100 px-5 py-5 sm:px-7"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className={pageTitleClass.eyebrow}>{feedback ? "Feedback" : "Reward"}</p><h2 className="mt-1 font-[family-name:var(--font-poppins)] text-base font-bold text-slate-900">{step === 1 ? copy.employee : copy.details}</h2></div><span className={badgeClass("blue")}>{language === "id" ? "Langkah" : "Step"} {step}/2</span></div><div className="mt-4 grid grid-cols-2 gap-2"><span className={`h-1.5 rounded-full ${step >= 1 ? "bg-[#3B6FF5]" : "bg-slate-200"}`} /><span className={`h-1.5 rounded-full ${step >= 2 ? "bg-[#3B6FF5]" : "bg-slate-200"}`} /></div></div><form onSubmit={submit} className="grid min-w-0 gap-5 p-5 sm:grid-cols-2 sm:p-7">{step === 1 ? <><label className={`${fieldLabel} min-w-0 sm:col-span-2`}>{copy.employee}<EmployeePicker employees={employees} value={employeeId} onChange={setEmployeeId} language={language} /></label>{feedback ? <><label className={fieldLabel}>{copy.type}<Select name="feedback_type" value={feedbackType} onChange={setFeedbackType} options={[{ value: "APPRECIATION", label: language === "id" ? "Apresiasi" : "Appreciation" }, { value: "IMPROVEMENT", label: language === "id" ? "Coaching / Perbaikan" : "Coaching / Improvement" }, { value: "PERFORMANCE_NOTE", label: language === "id" ? "Catatan kinerja" : "Performance note" }]} /></label><label className={fieldLabel}>{copy.category}<Select name="category" value={category} onChange={setCategory} options={[{ value: "DISCIPLINE", label: language === "id" ? "Disiplin" : "Discipline" }, { value: "TEAMWORK", label: language === "id" ? "Kerja sama" : "Teamwork" }, { value: "COMMUNICATION", label: language === "id" ? "Komunikasi" : "Communication" }, { value: "WORKPLACE_SAFETY", label: language === "id" ? "Keselamatan kerja" : "Workplace safety" }, { value: "QUALITY", label: language === "id" ? "Kualitas kerja" : "Work quality" }, { value: "SERVICE", label: language === "id" ? "Pelayanan" : "Service" }, { value: "OTHER", label: language === "id" ? "Lainnya" : "Other" }]} /></label></> : <label className={`${fieldLabel} min-w-0 sm:col-span-2`}>{copy.reward}<Select name="reward_type" value={rewardType} onChange={setRewardType} options={[{ value: "EMPLOYEE_OF_THE_MONTH", label: language === "id" ? "Karyawan teladan" : "Employee of the month" }, { value: "SAFETY_CHAMPION", label: "Safety Champion" }, { value: "SERVICE_EXCELLENCE", label: "Service Excellence" }, { value: "BEST_ATTENDANCE", label: language === "id" ? "Kehadiran terbaik" : "Best attendance" }, { value: "SPECIAL_CONTRIBUTION", label: language === "id" ? "Kontribusi khusus" : "Special contribution" }, { value: "OTHER", label: language === "id" ? "Lainnya" : "Other" }]} /></label>}</> : <><input type="hidden" name="employee_id" value={employeeId} /><label className={`${fieldLabel} min-w-0 sm:col-span-2`}>{copy.title}<input name="title" required minLength={FEEDBACK_LIMITS.titleMin} maxLength={FEEDBACK_LIMITS.titleMax} value={titleValue} onChange={(event) => setTitleValue(event.target.value)} className={input} /><span className="text-right text-[11px] font-normal text-slate-400">{titleValue.length}/{FEEDBACK_LIMITS.titleMax}</span></label><label className={fieldLabel}>{copy.date}<DatePicker name="date" required min={minDate} max={today} value={dateValue} onChange={setDateValue} triggerClassName={input} /></label>{feedback && feedbackType === "IMPROVEMENT" && <label className={fieldLabel}>{copy.target}<DatePicker name="target_date" min={dateValue || today} max={maxTargetDate} triggerClassName={input} /></label>}<label className={`${fieldLabel} min-w-0 sm:col-span-2`}>{feedback ? copy.content : copy.reason}<textarea name="content" required minLength={FEEDBACK_LIMITS.contentMin} maxLength={FEEDBACK_LIMITS.contentMax} value={contentValue} onChange={(event) => setContentValue(event.target.value)} className={`${input} min-h-32`} /><span className="text-right text-[11px] font-normal text-slate-400">{contentValue.length}/{FEEDBACK_LIMITS.contentMax}</span></label>{feedback && feedbackType === "IMPROVEMENT" && <label className={`${fieldLabel} min-w-0 sm:col-span-2`}>{copy.followUp}<textarea name="follow_up_text" maxLength={FEEDBACK_LIMITS.followUpMax} value={followUpValue} onChange={(event) => setFollowUpValue(event.target.value)} className={`${input} min-h-24`} /><span className="text-right text-[11px] font-normal text-slate-400">{followUpValue.length}/{FEEDBACK_LIMITS.followUpMax}</span></label>}<input type="hidden" name="feedback_type" value={feedbackType} />{feedback ? <input type="hidden" name="category" value={category} /> : <input type="hidden" name="reward_type" value={rewardType} />}<p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-600 sm:col-span-2">{copy.review}</p></>}{message && <p role="status" className={`${noticeClass} sm:col-span-2`}><NoticeIcon type={message.type} /><span>{message.text}</span></p>}<div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-5 sm:col-span-2">{step === 2 && <button type="button" onClick={() => setStep(1)} className={buttonClass("secondary")}>{copy.back}</button>}{step === 1 ? <button type="button" disabled={!employeeId} onClick={() => setStep(2)} className={buttonClass("primary")}>{copy.next}<ArrowRight size={16} /></button> : <button type="submit" disabled={isPending} className={buttonClass("primary")}>{isPending ? t("saving") : `${t("save")} ${label}`}<CheckCircle2 size={16} /></button>}</div></form></section>;
+}

@@ -1,0 +1,414 @@
+"use client";
+
+import React from "react";
+import {
+  Calendar,
+  ExternalLink,
+  History,
+  MessageSquare,
+  Paperclip,
+  Phone,
+  Plus,
+  RefreshCw,
+  X,
+} from "lucide-react";
+import type { AssignmentRecord, OverdueInvoiceItem } from "@/modules/ccr/types/overdue";
+import { useLanguage } from "@/modules/ccr/lib/i18n/LanguageContext";
+import { followUpActionLabel, followUpStatusLabel } from "@/modules/ccr/lib/followUpLabels";
+import OverdueInvoicePreviewSkeleton, { ActivityHistorySkeleton } from "./OverdueInvoicePreviewSkeleton";
+
+interface OverdueInvoicePreviewModalProps {
+  open: boolean;
+  onClose: () => void;
+  invoice: OverdueInvoiceItem | null;
+  assignmentHistory: AssignmentRecord[];
+  canAssign?: boolean;
+  onEdit?: (invoice: OverdueInvoiceItem) => void;
+  onCreate?: (invoice: OverdueInvoiceItem) => void;
+  onAssign?: (invoice: OverdueInvoiceItem) => void;
+  isLoading?: boolean;
+  historyLoading?: boolean;
+  onRefreshHistory?: () => void;
+}
+
+function formatRupiah(value: number) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value || 0);
+}
+
+function formatDate(value?: string | null, language: string = "en") {
+  if (!value || value === "-") return "-";
+  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(language === "id" ? "id-ID" : "en-US", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function riskClasses(status: string) {
+  const s = status.toUpperCase();
+  if (s === "LEGAL ESCALATION") return "border-red-200 bg-red-50 text-red-700";
+  if (s === "HIGH RISK") return "border-amber-200 bg-amber-50 text-amber-700";
+  if (s === "WATCHLIST") return "border-slate-200 bg-slate-100 text-slate-700";
+  return "border-blue-200 bg-blue-50 text-blue-700";
+}
+
+function agingClasses(days: number) {
+  if (days > 60) return "bg-red-100 text-red-700";
+  if (days > 30) return "bg-orange-50 text-orange-700";
+  return "bg-blue-50 text-blue-700";
+}
+
+function followUpStatusBadge(status: string) {
+  const s = status.trim().toLowerCase();
+  if (s === "completed") return "bg-emerald-100 text-emerald-800 border-emerald-300";
+  if (s === "promise_to_pay") return "bg-amber-100 text-amber-800 border-amber-300";
+  if (s === "in_progress") return "bg-blue-100 text-blue-800 border-blue-300";
+  return "bg-slate-100 text-slate-700 border-slate-300";
+}
+
+export default function OverdueInvoicePreviewModal({
+  open,
+  onClose,
+  invoice,
+  assignmentHistory,
+  canAssign = false,
+  onEdit,
+  onCreate,
+  onAssign,
+  isLoading = false,
+  historyLoading = false,
+  onRefreshHistory,
+}: OverdueInvoicePreviewModalProps) {
+  const { t, language } = useLanguage();
+  if (!open) return null;
+  if (isLoading || !invoice) {
+    return <OverdueInvoicePreviewSkeleton onClose={onClose} />;
+  }
+
+  const rawPhone = invoice.contact_person?.phone && invoice.contact_person.phone !== "-" ? invoice.contact_person.phone : "";
+  const cleanPhone = rawPhone.replace(/[^0-9]/g, "");
+  const waPhone = cleanPhone.startsWith("0") ? `62${cleanPhone.slice(1)}` : cleanPhone;
+  const contactName =
+    invoice.contact_person?.name &&
+      invoice.contact_person.name !== "-" &&
+      invoice.contact_person.name !== "Kontak tidak tersedia" &&
+      invoice.contact_person.name !== "Contact not available"
+      ? invoice.contact_person.name
+      : null;
+  const contactPhone = rawPhone || null;
+  const hasContact = Boolean(contactName || contactPhone);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="preview-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2 sm:p-4 backdrop-blur-md animate-in fade-in duration-200"
+    >
+      <div className="flex max-h-[92vh] w-full max-w-3xl 2xl:max-w-4xl flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
+        {/* Header */}
+        <header className="flex items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4 bg-slate-50/80">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 id="preview-modal-title" className="text-base font-bold text-slate-900 font-heading">
+                {t("overdue.previewInvoice", "Preview Invoice")} {invoice.invoice_number}
+              </h2>
+              <span className={`inline-flex rounded-full border px-2 py-0.5 text-[12px] font-bold ${riskClasses(invoice.risk_status)}`}>
+                {invoice.risk_status === "High Risk"
+                  ? t("overdue.riskHigh", "High Risk")
+                  : invoice.risk_status === "Medium Risk"
+                    ? t("overdue.riskMedium", "Medium Risk")
+                    : invoice.risk_status === "Watchlist"
+                      ? t("overdue.riskWatchlist", "Watchlist")
+                      : invoice.risk_status}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">{invoice.customer_name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("common.close", "Close")}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition cursor-pointer"
+          >
+            <X className="size-5" />
+          </button>
+        </header>
+
+        {/* Modal Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+          {/* Top Info Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+              <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 font-heading">
+                {t("overdue.totalOutstanding", "Total Outstanding")}
+              </span>
+              <p className="mt-1 text-xl font-extrabold text-red-600 font-heading">
+                {formatRupiah(invoice.amount_overdue)}
+              </p>
+              <p className="mt-0.5 text-[12px] text-slate-500">{invoice.payment_note || t("overdue.noPaymentsYet", "No payments yet")}</p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+              <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 font-heading">
+                {t("overdue.dueDateAndAging", "Due Date & Aging Status")}
+              </span>
+              <p className="mt-1 text-sm font-bold text-slate-900">
+                {formatDate(invoice.due_date, language)}
+              </p>
+              <div className="mt-1">
+                <span className={`inline-flex rounded px-2 py-0.5 text-[12px] font-bold ${agingClasses(invoice.days_overdue)}`}>
+                  {t("overdue.overdueDaysBadge", "Overdue {days} Days", { days: invoice.days_overdue })}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+              <span className="text-[12px] font-bold uppercase tracking-wider text-slate-500 font-heading">
+                {t("overdue.colCustomer", "Customer")}
+              </span>
+              <p className="mt-1 text-xs font-bold text-slate-900 truncate">
+                {invoice.customer_name}
+              </p>
+            </div>
+          </div>
+
+          {/* Contact Person & Quick Links */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="border-b border-slate-100 pb-2.5">
+                <span className="text-xs font-bold text-slate-800 font-heading">
+                  {t("overdue.customerContactPerson", "Customer Contact Person")}
+                </span>
+              </div>
+              <div className="mt-2.5 space-y-1">
+                {hasContact ? (
+                  <>
+                    <p className="text-xs font-bold text-slate-900">
+                      {contactName || t("overdue.customerContact", "Customer Contact")}
+                    </p>
+                    <p className="text-xs text-slate-600 font-sans tabular-nums">
+                      {contactPhone || t("overdue.phoneUnavailable", "Phone number not available")}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-xs italic text-slate-500">
+                    {t("overdue.contactUnavailable", "Contact not available")}
+                  </p>
+                )}
+              </div>
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {waPhone && hasContact ? (
+                  <a
+                    href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
+                      language === "id"
+                        ? `Halo, konfirmasi tagihan ${invoice.invoice_number} sebesar ${formatRupiah(
+                          invoice.amount_overdue
+                        )} PT Andima Transportindo.`
+                        : `Hello, payment reminder for invoice ${invoice.invoice_number} of ${formatRupiah(
+                          invoice.amount_overdue
+                        )} from PT Andima Transportindo.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>{t("overdue.chatWhatsappBtn", "Chat WhatsApp")}</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-slate-400 cursor-not-allowed"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>{t("overdue.whatsappUnavailable", "WhatsApp (Unavailable)")}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={!contactPhone}
+                  onClick={() => {
+                    if (contactPhone) {
+                      window.location.href = `tel:${contactPhone}`;
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 transition cursor-pointer"
+                >
+                  <Phone className="h-3.5 w-3.5 text-slate-600" />
+                  <span>{t("common.call", "Call")}</span>
+                </button>
+              </div>
+          </div>
+
+          {/* Activity & Follow-up History */}
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <History className="h-4 w-4 text-blue-600" />
+                <h3 className="text-xs font-bold text-slate-900 font-heading">
+                  {t("overdue.historyTitle", "Activity & Follow-up History")} {historyLoading ? "" : `(${assignmentHistory.length})`}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={onRefreshHistory}
+                disabled={historyLoading || !onRefreshHistory}
+                title={t("common.refresh", "Refresh")}
+                aria-label={t("common.refresh", "Refresh")}
+                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[12px] font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-50"
+              >
+                <RefreshCw className={`size-4 ${historyLoading ? "animate-spin" : ""}`} />
+                <span>{t("common.refresh", "Refresh")}</span>
+              </button>
+            </div>
+
+            <div className="mt-3">
+              {historyLoading ? (
+                <ActivityHistorySkeleton />
+              ) : assignmentHistory.length === 0 ? (
+                <div className="py-6 text-center text-slate-400">
+                  <p className="text-xs">{t("overdue.historyEmpty", "No follow-up activity recorded for this invoice yet.")}</p>
+                </div>
+              ) : (
+                <div className="relative ml-2 space-y-4 border-l-2 border-slate-200 pl-4 py-1">
+                  {assignmentHistory.map((assignment) => {
+                    const isAssignmentEvent = assignment.follow_up_status === "ASSIGNED";
+                    const statusLabel = followUpStatusLabel(assignment.follow_up_status, t);
+                    const staffDisplayName = assignment.assigned_to_name || assignment.assigned_to;
+                    const assignerDisplayName = assignment.assigned_by_name || "Stevanus Imanuel";
+                    const hasPayment = Boolean(assignment.payment_amount && assignment.payment_amount > 0);
+
+                    return (
+                      <div key={assignment.assignment_id} className="relative">
+                        <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-blue-600 ring-4 ring-white" />
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="space-y-1">
+                            {isAssignmentEvent ? (
+                              <div>
+                                <p className="text-xs font-bold text-slate-900">
+                                  {t("overdue.collectionPicAssignment", "Collection PIC Assignment")}
+                                </p>
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
+                                  <span>{t("overdue.assignedTo", "Assigned to:")}</span>
+                                  <strong className="text-blue-900 font-bold">{staffDisplayName}</strong>
+                                  <span className="text-[12px] text-slate-500 font-sans tabular-nums">({assignment.assigned_to})</span>
+                                </div>
+                                <div className="mt-0.5 text-[12px] text-slate-500">
+                                  <span>{t("overdue.assignedBy", "Assigned by:")} </span>
+                                  <strong className="text-slate-800 font-semibold">{assignerDisplayName}</strong>
+                                  {assignment.assigned_by_role && (
+                                    <span className="ml-1 rounded bg-slate-100 px-1.5 py-0.2 text-[12px] font-bold text-slate-600 uppercase">
+                                      {assignment.assigned_by_role}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            ) : (
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <p className="text-xs font-bold text-slate-900">{staffDisplayName}</p>
+                                  <span className="text-[12px] text-slate-500 font-sans tabular-nums">({assignment.assigned_to})</span>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                              {!isAssignmentEvent && statusLabel && (
+                              <span
+                                className={`inline-flex rounded border px-2 py-0.5 text-[12px] font-bold ${followUpStatusBadge(
+                                  assignment.follow_up_status
+                                )}`}
+                              >
+                                {statusLabel}
+                              </span>
+                              )}
+                              {assignment.follow_up_action && (
+                                <span className="inline-flex rounded bg-blue-50 px-2 py-0.5 text-[12px] font-medium text-blue-700 border border-blue-200">
+                                  {t("overdue.viaChannel", "Via")} {followUpActionLabel(assignment.follow_up_action, t)}
+                                </span>
+                              )}
+                              {hasPayment && (
+                                <span className="inline-flex rounded bg-emerald-50 px-2 py-0.5 text-[12px] font-bold text-emerald-700 border border-emerald-200">
+                                  {t("overdue.paidBadge", "Paid:")} {formatRupiah(assignment.payment_amount!)}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <span className="shrink-0 text-[12px] text-slate-400">
+                            {new Date(assignment.assigned_at).toLocaleDateString(language === "id" ? "id-ID" : "en-US", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })}
+                          </span>
+                        </div>
+
+                        {assignment.promise_date && (
+                          <p className="mt-1.5 flex items-center gap-1 text-[12px] font-semibold text-amber-700">
+                            <Calendar className="h-3.5 w-3.5" />
+                            <span>{t("overdue.promiseToPayLabel", "Promise to Pay:")} {formatDate(assignment.promise_date, language)}</span>
+                          </p>
+                        )}
+
+                        {assignment.notes && (
+                          <p className="mt-1.5 rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-xs italic text-slate-700 leading-relaxed">
+                            &quot;{assignment.notes}&quot;
+                          </p>
+                        )}
+
+                        {assignment.attachment_url && (
+                          <a
+                            href={assignment.attachment_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[12px] font-semibold text-blue-700 hover:bg-blue-100 transition"
+                          >
+                            <Paperclip className="h-3 w-3" />
+                            <span>{t("common.viewAttachment", "View Attachment")}</span>
+                            <ExternalLink className="h-3 w-3 opacity-60" />
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <footer className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+          >
+            {t("common.close", "Close")}
+          </button>
+          {onCreate && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onCreate(invoice);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 transition cursor-pointer"
+              >
+                <Plus className="size-3.5" />
+                <span>{t("overdue.addProgress", "Add Progress")}</span>
+              </button>
+            </div>
+          )}
+        </footer>
+      </div>
+    </div>
+  );
+}
+

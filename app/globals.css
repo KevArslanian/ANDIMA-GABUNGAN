@@ -1,0 +1,242 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --andima-navy: #0b2548;
+  --andima-blue: #0c68d5;
+  --andima-blue-dark: #0753ad;
+  --andima-blue-soft: #eaf2fc;
+  --andima-border: #bcd4ee;
+  --andima-text-muted: #4d5f81;
+  --font-geist-sans: "Geist Variable", Arial, Helvetica, sans-serif;
+  --font-geist-mono: "Geist Mono Variable", "SFMono-Regular", Consolas, monospace;
+  --font-inter: "Inter Variable", Arial, Helvetica, sans-serif;
+  --font-poppins: "Poppins", Arial, Helvetica, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-geist-mono);
+}
+/*
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+} */
+
+body {
+  min-width: 320px;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-inter);
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+/* Element defaults live in the base layer so Tailwind classes (text-xs,
+   font-semibold, font-mono…) on buttons, inputs and selects still apply.
+   Unlayered, these rules overrode every size and weight class on controls. */
+@layer base {
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--andima-blue) 38%, transparent);
+  outline-offset: 2px;
+}
+
+.hrms-page {
+  min-height: 100dvh;
+  background: var(--andima-blue-soft);
+  color: #172033;
+}
+
+.hrms-surface {
+  border: 1px solid color-mix(in srgb, var(--andima-border) 75%, white);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(31, 77, 130, 0.08);
+}
+
+.hrms-field {
+  min-height: 2.75rem;
+  border: 1px solid var(--andima-border);
+  border-radius: 0.625rem;
+  background: #fff;
+  color: #172033;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.hrms-field:focus {
+  border-color: var(--andima-blue);
+  box-shadow: 0 0 0 3px rgb(12 104 213 / 14%);
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  body {
+    overflow-x: hidden;
+  }
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  button,
+  [role="button"],
+  input[type="button"],
+  input[type="submit"] {
+    font-family: var(--font-poppins);
+  }
+}
+
+/* ===== Dari D1 (Manajemen Posisi & Kompetensi) ===== */
+
+/* SweetAlert2 modul D1: semua popup bersudut 16px; alert hapus bergaris merah. */
+.swal2-popup.d1-swal {
+  border-radius: 16px !important;
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+}
+.swal2-popup.d1-swal-danger {
+  border: 2px solid #d64545 !important;
+}
+.swal2-popup.d1-swal-danger .swal2-title {
+  color: #d64545;
+}
+.d1-swal-title {
+  font-size: 1.15rem !important;
+  color: #121b2e;
+}
+.d1-swal-text {
+  font-size: 0.85rem !important;
+  color: #4d5f81 !important;
+}
+.d1-swal-actions {
+  gap: 0.5rem;
+}
+.d1-swal-btn {
+  border-radius: 10px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: background-color 0.3s ease-in-out;
+}
+.d1-swal-btn-confirm {
+  background: #16834b;
+  color: #ffffff;
+}
+.d1-swal-btn-confirm:hover {
+  background: #006838;
+}
+.d1-swal-btn-danger {
+  background: #d64545;
+}
+.d1-swal-btn-danger:hover {
+  background: #b91c1c;
+}
+.d1-swal-btn-cancel {
+  background: #ffffff;
+  color: #1e3765;
+  border: 1px solid #becabd;
+}
+.d1-swal-btn-cancel:hover {
+  background: #f1f3ff;
+}
+.swal2-popup.d1-swal-toast {
+  border-radius: 16px !important;
+}
+.d1-swal-toast-title {
+  font-size: 0.85rem !important;
+  color: #121b2e;
+}
+
+
+/* ===== Dari D4 (Performance & Training): token desain "D4 V2" untuk kelas bg-app, text-ink, border-line, dst. ===== */
+@theme {
+  /* Sidebar follows the shared "GENERAL SIDEBAR" (PISD page A, node 2469:1744). */
+  --color-nav: #0f2342;
+  --color-nav-2: #1e3765;
+  --color-nav-text: #cbd5e1;
+  --color-nav-label: #94a3b8;
+  --color-nav-active: #2563eb;
+
+  --color-primary-50: #f1f3ff;
+  --color-primary-100: #d9e2fc;
+  --color-primary-500: #3b6ff5;
+  --color-primary-600: #155dfc;
+  --color-primary-700: #0550d7;
+
+  --color-app: #f8f9fc;
+  --color-surface: #ffffff;
+  --color-muted: #f1f5f9;
+
+  --color-ink: #0f172b;
+  --color-ink-2: #45556c;
+  --color-ink-3: #64748b;
+
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  /* PISD design system (Figma "design system"): highlighted option or menu item, rgba(195,198,215,.7) on white. */
+  --color-selected: #d5d7e3;
+
+  /* Tone colours are mostly text on their own -bg tint (badges, notices). The Figma values (#16a37a, #b57f0f, #d9364f,
+     #3b6ff5, #64748b) reached only 2.9-4.3:1 there, so each is darkened, same hue, to >= 4.6:1 on the tint and on white. */
+  --color-success: #107a5b;
+  --color-success-bg: #e7f7f1;
+  --color-warning: #8d630c;
+  --color-warning-bg: #fdf4e3;
+  --color-danger: #cd2740;
+  --color-danger-bg: #fcebee;
+  --color-info: #235df4;
+  --color-info-bg: #eaf0ff;
+  --color-neutral: #5d6c82;
+  --color-neutral-bg: #f1f5f9;
+  --color-teal: #069494;
+  /* D3 avatar accent: employee initials on green, signed-in user on mint. */
+  --color-avatar: #16a37a;
+  --color-avatar-me-bg: #b4f9ca;
+  --color-avatar-me: #0b6b4f;
+  --color-people: #c94fea;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), ui-sans-serif, sans-serif;
+
+  --shadow-card: 0 8px 24px rgb(21 93 252 / 0.08);
+  --shadow-modal: 0 24px 48px rgb(15 23 43 / 0.2);
+}
