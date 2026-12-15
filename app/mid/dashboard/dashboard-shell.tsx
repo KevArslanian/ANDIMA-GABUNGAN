@@ -43,17 +43,6 @@ type HeaderProfile = { name: string; position: string };
 const guestProfile: HeaderProfile = { name: 'Guest', position: 'Belum login' };
 let lastHeaderProfile: { userId: string; profile: HeaderProfile } | null = null;
 
-function getJakartaDateString(): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jakarta',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-  return `${values.year}-${values.month}-${values.day}`;
-}
-
 const breadcrumbLabels: Record<DashboardShellProps['activePage'], string> = {
   dashboard: 'Dashboard',
   'sales-performance': 'Sales Performance',
@@ -453,24 +442,8 @@ function SupabaseDashboardShell({
       }
     });
 
-    if (typeof window !== 'undefined') {
-      const today = getJakartaDateString();
-      const lastLoginDate = localStorage.getItem('last_login_date');
-
-      if (lastLoginDate && lastLoginDate !== today) {
-        console.warn('Hari telah berganti. Sesi otomatis diakhiri.');
-        localStorage.removeItem('last_login_date');
-        sessionStorage.removeItem('tab-auth');
-        void supabase.auth.signOut().finally(() => {
-          window.location.replace('/login?reason=day_changed');
-        });
-        return () => { disposed = true; ++revision; subscription.unsubscribe(); };
-      }
-
-      if (!lastLoginDate) {
-        localStorage.setItem('last_login_date', today);
-      }
-    }
+    // Web gabungan: logout otomatis "ganti hari" MID dihapus; sesi diatur ModuleIdleGuard (idle 30 menit) dan
+    // logout hanya dari landing page.
 
     async function loadProfile(request: number) {
       const isCurrent = () => !disposed && request === revision;

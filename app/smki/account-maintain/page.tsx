@@ -7,7 +7,7 @@ import SmkiSidebar from "@/modules/smki/components/smki-sidebar";
 import { supabase } from "@/modules/mid/lib/supabaseClient";
 import { IT_DEPARTMENT_ID } from "@/modules/mid/lib/activity";
 import { useNeonActivityEvents } from "@/modules/mid/lib/mid-data-source";
-import { logoutWithActivity, trackActivity, trackActivityAndWait } from "@/modules/mid/query/activity";
+import { trackActivity, trackActivityAndWait } from "@/modules/mid/query/activity";
 import AccountMaintainSkeleton from './skeleton';
 
 
@@ -508,23 +508,8 @@ function AccountMaintainInner() {
     init();
   }, [router]);
 
-  useEffect(() => {
-    const getLocalDateString = () => {
-      const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
-        now.getDate()
-      ).padStart(2, "0")}`;
-    };
-    const initialDate = getLocalDateString();
-    const interval = setInterval(async () => {
-      if (getLocalDateString() !== initialDate) {
-        clearInterval(interval);
-        await logoutWithActivity("Sesi berakhir karena hari berganti.");
-        router.push("/login?reason=day_changed");
-      }
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [router]);
+  // Web gabungan: logout otomatis "ganti hari" SMKI dihapus; sesi diatur ModuleIdleGuard (idle 30 menit) dan
+  // logout hanya dari landing page.
 
   async function handleLogout() {
     if (signingOut) return;

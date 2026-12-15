@@ -270,11 +270,9 @@ export default function Sidebar({
       return;
     }
     setIsInternalSigningOut(true);
+    // Web gabungan: keluar dari modul CCR kembali ke landing (pilih modul). Logout sesi dilakukan dari landing.
     try {
-      await fetch("/api/ccr/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => null);
-      await createClient().auth.signOut({ scope: "local" }).catch(() => null);
-      router.replace("/login");
-      router.refresh();
+      router.push("/");
     } finally {
       setIsInternalSigningOut(false);
     }
