@@ -15,7 +15,8 @@ function databaseCa(): string | undefined {
   const inline = process.env.DATABASE_CA_CERT?.trim();
   if (inline) return inline.replace(/\\n/g, "\n");
   const path = process.env.DATABASE_CA_CERT_PATH?.trim();
-  if (path) return readFileSync(resolve(process.cwd(), path), "utf8");
+  // turbopackIgnore: path dari env (dipakai lokal saja); tanpa ini Turbopack ikut membungkus seluruh proyek ke server.
+  if (path) return readFileSync(resolve(/*turbopackIgnore: true*/ process.cwd(), path), "utf8");
   return undefined;
 }
 
