@@ -880,19 +880,63 @@ export async function getCandidatesWithJobs(): Promise<CandidateWithJob[]> {
 }
 
 /**
+ * Kode jabatan d3_positions untuk lowongan yang dilamar kandidat (prefix Employee ID).
+ * Urutan: pemetaan resmi d3_d1_position_mappings -> judul lowongan yang cocok dengan judul d3_positions
+ * (tanpa nomor urut / keterangan, mis. "Sales Executive 2" -> COM-SLS, "HR Associate Officer 1" -> HCC-HRA)
+ * -> kode departemen d3_departments dari departemen lowongan. null bila tidak ada yang cocok.
+ */
+export async function resolveCandidatePositionCode(candidateId: string): Promise<string | null> {
+  const sql = getDbSql();
+  const trailingNumber = '\\s+\\d+(\\s*\\(.*\\))?$';
+  try {
+    const rows = await sql`
+      WITH job AS (
+        SELECT j.id, j.department,
+               lower(regexp_replace(trim(j.title), ${trailingNumber}, '')) AS base_title
+        FROM d2_candidates c
+        JOIN d2_job_posts j ON j.id = c.job_id
+        WHERE c.id = ${candidateId}::uuid
+      )
+      SELECT COALESCE(
+        (SELECT p.code FROM d3_d1_position_mappings m
+           JOIN d3_positions p ON p.id = m.position_id
+          WHERE m.d1_position_id = job.id AND COALESCE(m.is_active, true)
+          LIMIT 1),
+        (SELECT p.code FROM d3_positions p
+          WHERE job.base_title = lower(trim(p.title))
+             OR job.base_title LIKE '% ' || lower(trim(p.title))
+          ORDER BY length(trim(p.title)) DESC
+          LIMIT 1),
+        (SELECT d.code FROM d3_departments d
+          WHERE lower(trim(d.name)) = lower(trim(job.department))
+          LIMIT 1)
+      ) AS code
+      FROM job
+    `;
+    const code = rows[0]?.code;
+    return typeof code === 'string' && code.trim() ? code.trim().toUpperCase() : null;
+  } catch (err) {
+    console.warn('[Squad D2 DB] Gagal membaca kode jabatan kandidat:', err);
+    return null;
+  }
+}
+
+/**
  * Auto-generate unique Employee ID with anti-redundancy check (DOD Item 2)
  * Ensures non-collision against d2_candidates and d2_application_history
+ * Format: ANDIMA-<tahun>-<kode jabatan d3_positions>-<4 digit>, mis. ANDIMA-2026-HCC-HR-MGR-1234.
+ * Bila jabatan tidak bisa ditentukan, prefix jenis kepegawaian (TRN/AST/PRB/EMP) dipakai sebagai cadangan.
  */
 export async function generateAntiRedundantEmployeeId(
   tier: string,
-  baseUrl?: string,
-  supabaseKey?: string
+  positionCode?: string | null
 ): Promise<string> {
   const year = new Date().getFullYear();
   let prefix = 'TRN';
   if (tier === 'associate_trainee') prefix = 'AST';
   if (tier === 'probation' || tier === 'probationary_staff') prefix = 'PRB';
   if (tier === 'permanent' || tier === 'contract' || tier === 'contract_permanent') prefix = 'EMP';
+  if (positionCode) prefix = positionCode;
 
   const sql = getDbSql();
 
@@ -1031,7 +1075,8 @@ export async function updateCandidateStatusAndLog(params: {
 
     let resolvedUserId = employeeId?.trim();
     if (isAccepted && !resolvedUserId) {
-      resolvedUserId = await generateAntiRedundantEmployeeId(mappedTier);
+      const positionCode = await resolveCandidatePositionCode(candidateId);
+      resolvedUserId = await generateAntiRedundantEmployeeId(mappedTier, positionCode);
     }
 
     if (isAccepted && resolvedUserId) {
