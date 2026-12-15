@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/modules/mid/lib/supabaseClient';
 import { trackActivityAndWait } from '@/modules/mid/query/activity';
-import { recordLogout } from '@/lib/login-log-client';
 import { ChevronDown, LayoutGrid, Menu } from 'lucide-react';
 
 type DashboardShellProps = {
@@ -245,15 +244,9 @@ export function Sidebar({
     if (localSigningOut) return;
     setLocalSigningOut(true);
 
+    // Web gabungan: keluar dari modul MID kembali ke landing (pilih modul). Logout sesi dilakukan dari landing.
     try {
-      await recordLogout();
-      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
-      try {
-        localStorage.removeItem('andima_user');
-      } catch (error) {
-        console.error(error);
-      }
-      router.push('/login');
+      router.push('/');
     } finally {
       setLocalSigningOut(false);
     }

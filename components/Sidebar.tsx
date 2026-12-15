@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ScanFace, Users } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
-import { recordLogout } from "@/lib/login-log-client";
 import { useLanguage } from "@/components/i18n/LanguageProvider";
 import { useSidebar } from "@/components/SidebarContext";
 import type { AppRole } from "@/lib/access-rules";
@@ -174,13 +173,11 @@ export default function Sidebar({ initialAccess = null }: { initialAccess?: Side
   const isAttendanceActive = isRouteOrChild(pathname, ATTENDANCE_HREF);
   const activeSectionKey = MENU_SECTIONS.find((section) => section.items.some((item) => isItemActive(pathname, item)))?.key;
 
+  // Web gabungan: keluar dari modul HRMS kembali ke landing (pilih modul). Logout sesi dilakukan dari landing.
   async function handleSignOut() {
     setIsSigningOut(true);
     try {
-      await recordLogout();
-      await createClient().auth.signOut({ scope: "local" }).catch(() => undefined);
-      router.replace("/login");
-      router.refresh();
+      router.push("/");
     } finally {
       setIsSigningOut(false);
     }

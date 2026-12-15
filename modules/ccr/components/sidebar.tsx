@@ -34,7 +34,7 @@ function CcrNavLink({
     <Link
       href={href}
       onClick={onNavigate}
-      className={`w-full rounded-[8px] px-3.5 py-2 flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+      className={`w-full min-w-0 rounded-[8px] px-3.5 py-2 flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
         isActive
           ? "bg-[#B0C6D4] hover:bg-[#A3BCCB] text-[#45556C]"
           : "text-white/95 hover:bg-[#1e3765] hover:text-white"
@@ -46,7 +46,7 @@ function CcrNavLink({
         }`}
       />
       <span
-        className={`text-[14px] leading-snug tracking-[-0.01em] truncate ${
+        className={`min-w-0 text-[14px] leading-snug tracking-[-0.01em] break-words ${
           isActive ? "font-semibold text-[#45556C]" : "font-medium"
         }`}
       >
@@ -118,7 +118,7 @@ export default function Sidebar({
             {/* Official ANDIMA Logo Image */}
             <div className="shrink-0 size-9 flex items-center justify-center">
               <Image
-                src="/images/Logo ANDIMA.png"
+                src="/andima-logo.png"
                 alt="Logo ANDIMA"
                 width={38}
                 height={38}
@@ -202,7 +202,8 @@ export default function Sidebar({
                 <div className="ml-4 mr-3 w-[1.5px] bg-[#263B5E] rounded-full shrink-0" />
 
                 {/* Submenu Links List */}
-                <div className="flex-1 space-y-1.5">
+                {/* min-w-0: kolom boleh menyempit selebar sidebar (label panjang turun ke baris berikutnya). */}
+                <div className="min-w-0 flex-1 space-y-1.5">
                   <CcrNavLink
                     label={t("nav.salesOverview", "Sales Overview")}
                     href="/ccr/sales-overview"

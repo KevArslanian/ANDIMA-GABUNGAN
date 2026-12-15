@@ -1,11 +1,9 @@
 "use client";
 
-import { recordLogout } from "@/lib/login-log-client";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/modules/crm/lib/supabaseClient";
 import { ChevronDown } from "lucide-react";
 import { useLanguage as useI18nLanguage } from "@/modules/crm/lib/i18n/LanguageContext";
 import { useLanguage } from "@/modules/crm/lib/useLanguage";
@@ -269,14 +267,8 @@ export function Sidebar({ onHide }: { onHide?: () => void } = {}) {
         <button
           type="button"
           onClick={async () => {
-            await recordLogout(); // web gabungan: catat logout di Log Login (SMKI)
-            await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
-            try {
-              localStorage.removeItem("andima_user");
-            } catch (error) {
-              console.error(error);
-            }
-            router.push("/login");
+            // Web gabungan: keluar dari modul CRM kembali ke landing (pilih modul). Logout sesi dilakukan dari landing.
+            router.push("/");
           }}
           className="flex h-[40px] w-full items-center justify-center rounded-full border-2 border-[#d9364f] !bg-transparent hover:!bg-[#d9364f] text-[16px] font-medium !text-[#d9364f] hover:!text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9364f] cursor-pointer"
         >

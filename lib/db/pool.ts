@@ -36,8 +36,8 @@ export function getPool() {
     // instance punya pool sendiri dan instance bisa banyak, jadi pool dibuat kecil dan koneksi menganggur cepat ditutup.
     // DB_POOL_MAX bisa dipakai untuk menyetel ulang tanpa mengubah kode.
     const serverless = Boolean(process.env.VERCEL);
-    const poolMax = Number(process.env.DB_POOL_MAX) || (serverless ? 3 : 10);
-    g.__dbPool = new Pool({
+    const poolMax = Number(process.env.DB_POOL_MAX) || (serverless ? 2 : 10);
+    const pool = new Pool({
       // SSL aktif kecuali sslmode=disable (PostgreSQL lokal/Tailscale).
       connectionString: cleanedConnectionString,
       ssl: disableSsl ? false : { rejectUnauthorized: true, ca: databaseCa() },
@@ -47,7 +47,17 @@ export function getPool() {
       // Transaksi yang tertinggal terbuka (mis. instance Vercel dibekukan di tengah request) diputus database setelah
       // 30 detik, supaya tidak menahan slot koneksi dan kunci baris.
       idle_in_transaction_session_timeout: 30_000,
+      // Koneksi yang menganggur > 60 detik diputus oleh PostgreSQL sendiri. Di Vercel instance dibekukan saat tidak ada
+      // request, sehingga idleTimeoutMillis di atas tidak sempat berjalan dan koneksi menempel di Aiven sampai instance
+      // mati. Pengaturan ini hanya berlaku untuk koneksi aplikasi ini (bukan setelan database bersama).
+      options: "-c idle_session_timeout=60000",
     });
+    // Koneksi menganggur yang diputus database (idle_session_timeout, restart Aiven) dibuang dari pool;
+    // tanpa handler ini error tersebut membuat proses Node berhenti.
+    pool.on("error", (error) => {
+      console.warn("[db] koneksi menganggur ditutup database:", error.message);
+    });
+    g.__dbPool = pool;
   }
   return g.__dbPool;
 }
