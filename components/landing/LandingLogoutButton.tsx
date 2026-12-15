@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { recordLogout } from "@/lib/login-log-client";
+import { clearLastActivity } from "@/lib/idle-activity";
 
 // Tombol logout di landing page (kembali ke halaman login).
 export default function LandingLogoutButton({ language = "en" }: { language?: "en" | "id" }) {
@@ -15,6 +16,7 @@ export default function LandingLogoutButton({ language = "en" }: { language?: "e
     setIsSigningOut(true);
     try {
       await recordLogout();
+      clearLastActivity();
       await createClient().auth.signOut({ scope: "local" }).catch(() => undefined);
       router.replace("/login");
       router.refresh();

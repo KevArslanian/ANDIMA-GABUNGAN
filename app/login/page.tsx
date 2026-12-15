@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
 import { useGreeting } from '@/lib/greeting';
 import { recordLogin } from '@/lib/login-log-client';
+import { writeLastActivity } from '@/lib/idle-activity';
 import { hasHrmsModuleFromIds } from '@/lib/landing-modules';
 
 export default function LoginPage() {
@@ -161,6 +162,8 @@ export default function LoginPage() {
         setLoginAttempts(0);
         // Log Login (dibaca SMKI): best-effort, tidak ditunggu.
         void recordLogin();
+        // Mulai hitungan idle dari sekarang (nilai lama dari sesi sebelumnya bisa langsung dianggap idle).
+        writeLastActivity();
         setSuccessMessage('Login berhasil. Mengarahkan ke halaman utama...');
         window.setTimeout(() => {
           // Alur web gabungan: login -> landing page (pilih modul) -> fitur.

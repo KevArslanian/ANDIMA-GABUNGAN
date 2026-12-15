@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { recordLogout } from "@/lib/login-log-client";
+import { clearLastActivity } from "@/lib/idle-activity";
 import { buttonClass, modalClass } from "@/components/ui/styles";
 
 // Shared modal look, kept above the shell's own z-50 layers.
@@ -83,6 +84,7 @@ export default function SessionIdleGuard() {
     try {
       // Catat waktu logout di Log Login (SMKI) sebelum sesi dihapus.
       await recordLogout();
+      clearLastActivity();
       await createClient().auth.signOut({ scope: "local" });
     } finally {
       router.replace(`/login?reason=${reason}`);

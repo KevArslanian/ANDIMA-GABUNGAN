@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { recordLogout } from "@/lib/login-log-client";
+import { LAST_ACTIVITY_KEY, clearLastActivity, readLastActivity, writeLastActivity } from "@/lib/idle-activity";
 import { buttonClass, modalClass } from "@/components/ui/styles";
 
 // Logout otomatis karena idle untuk halaman di luar HRMS (landing, MID, SMKI, CRM, CCR).
@@ -14,27 +15,9 @@ import { buttonClass, modalClass } from "@/components/ui/styles";
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const WARNING_MS = 60 * 1000;
 const ACTIVITY_THROTTLE_MS = 15_000;
-const LAST_ACTIVITY_KEY = "andima-last-activity";
 const activityEvents = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
 
 const idleOverlayClass = modalClass.overlay.replace("z-50", "z-[100]");
-
-function readLastActivity(): number | null {
-  try {
-    const value = Number(localStorage.getItem(LAST_ACTIVITY_KEY));
-    return Number.isFinite(value) && value > 0 ? value : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeLastActivity(time: number) {
-  try {
-    localStorage.setItem(LAST_ACTIVITY_KEY, String(time));
-  } catch {
-    // Storage bisa dinonaktifkan browser; batas tetap dihitung di memori tab ini.
-  }
-}
 
 export default function ModuleIdleGuard() {
   const router = useRouter();
@@ -49,6 +32,7 @@ export default function ModuleIdleGuard() {
     isSigningOut.current = true;
     try {
       await recordLogout();
+      clearLastActivity();
       await createClient().auth.signOut({ scope: "local" });
     } finally {
       router.replace(`/login?reason=${reason}`);
@@ -70,8 +54,10 @@ export default function ModuleIdleGuard() {
     let active = true;
     void createClient().auth.getSession().then(({ data }) => {
       if (!active || !data.session) return;
+      // Catatan aktivitas yang lebih lama dari waktu login milik sesi sebelumnya: abaikan.
+      const signedInAt = Date.parse(data.session.user.last_sign_in_at ?? "") || 0;
       const stored = readLastActivity();
-      if (stored !== null && Date.now() - stored >= IDLE_TIMEOUT_MS) {
+      if (stored !== null && stored >= signedInAt && Date.now() - stored >= IDLE_TIMEOUT_MS) {
         void signOut("idle");
         return;
       }
