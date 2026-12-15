@@ -1,5 +1,6 @@
 "use client";
 
+import { positionLabel } from "@/lib/position-label";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
@@ -14,10 +15,16 @@ export function DashboardHeader({
   isManager = false,
   userRole,
   initialUsername,
+  positionTitle,
+  positionCode,
 }: {
   isManager?: boolean;
   userRole?: string;
   initialUsername?: string;
+  /** Judul jabatan akun (web gabungan: label sama di semua modul). */
+  positionTitle?: string | null;
+  /** Kode jabatan (DIR-* = Direktur). */
+  positionCode?: string | null;
 }) {
   const pathname = usePathname();
   const { t, language } = useLanguage();
@@ -74,11 +81,11 @@ export function DashboardHeader({
     : isFieldAgent
       ? "Field Agent"
       : t("nav.salesExecutive", "Sales Executive");
-  const roleSubtitle = isActuallyManager
+  const roleSubtitle = positionLabel(positionCode, positionTitle, language) || (isActuallyManager
     ? "Manager"
     : isFieldAgent
       ? "Field Agent"
-      : "Sales";
+      : "Sales");
   const displayName = username || (isActuallyManager ? "Kentson Thiodarent" : isFieldAgent ? "Field Agent" : "Zefanya Christian Sutjahja");
   const initial = displayName.charAt(0).toUpperCase() || (isActuallyManager ? "K" : isFieldAgent ? "F" : "Z");
 

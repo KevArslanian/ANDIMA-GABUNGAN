@@ -5,7 +5,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useAccount, accountRole } from "@/modules/ccr/components/account-provider";
+import { useAccount, accountLabel } from "@/modules/ccr/components/account-provider";
 import { useLanguage } from "@/modules/ccr/lib/i18n/LanguageContext";
 import { useSidebar } from "@/modules/ccr/components/sidebar-context";
 import { ChevronDown, X } from "lucide-react";
@@ -63,7 +63,7 @@ export default function Sidebar({
   onSignOut,
   isSigningOut = false,
 }: SidebarProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const isPublicRoute =
@@ -74,7 +74,7 @@ export default function Sidebar({
   const { account: loaded, clearAccount } = useAccount();
   const account = {
     name: userName ?? loaded?.full_name ?? "Andima User",
-    role: userRole ?? accountRole(loaded?.app_role, "CCR User"),
+    role: userRole ?? accountLabel(loaded, "CCR User", language),
     initials: userInitials ?? loaded?.initials ?? "AU",
   };
   const [signOutError, setSignOutError] = useState<string | null>(null);

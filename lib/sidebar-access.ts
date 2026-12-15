@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { AUTH_COOKIE } from "@/lib/db/config";
 import { createClient } from "@/utils/supabase/server";
 import type { AppRole } from "@/lib/access-rules";
+import { hasHrmsModuleFromIds } from "@/lib/landing-modules";
 
 /** Role D4 dari view d4_user_access (lib/db/d4-rules.ts), ditentukan dari jabatan. */
 export type D4Role = "HR" | "MANAGER" | "MANAGEMENT" | "EMPLOYEE";
@@ -27,6 +28,11 @@ export async function getSidebarAccess(): Promise<SidebarAccess | null> {
     const supabase = await createClient();
     const { data: userData } = await supabase.auth.getUser();
     if (!userData.user) return null;
+
+    // Sidebar HRMS hanya dipakai akun modul HRMS (departemen HCC). Akun lain (MID/CRM/CCR) tidak punya akses ke data
+    // D4, jadi role D4 tidak dibaca (sebelumnya selalu dibaca dan ditolak 403 untuk akun non-HRMS).
+    const metadata = userData.user.user_metadata ?? {};
+    if (!hasHrmsModuleFromIds(metadata.position_id, metadata.departement_id)) return null;
 
     const [{ data: access, error: accessError }, { data: d4Access, error: d4Error }] = await Promise.all([
       supabase

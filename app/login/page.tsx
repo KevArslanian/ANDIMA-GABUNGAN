@@ -30,6 +30,8 @@ export default function LoginPage() {
       ? 'Lokasi kerja akun belum dikonfigurasi untuk automatic logout. Hubungi HR Admin.'
       : reason === 'profile'
         ? 'Profil karyawan akun ini sudah tidak aktif atau belum terhubung. Hubungi HR Admin.'
+        : reason === 'akses'
+          ? 'Akun ini tidak memiliki akses ke sistem ini.'
         : reason === 'idle'
           ? 'Sesi Anda berakhir karena tidak ada aktivitas selama 30 menit. Silakan login kembali.'
           : reason === 'manual'
@@ -141,6 +143,25 @@ export default function LoginPage() {
       }
 
       if (registeredUser) {
+        // Akun tanpa modul di web gabungan (mis. akun IT, karena SMKI dipisah) tidak boleh masuk ke landing.
+        const modulesResponse = await fetch('/api/modules/me', {
+          headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}` },
+          cache: 'no-store',
+        }).catch(() => null);
+        const modulesBody = modulesResponse?.ok
+          ? ((await modulesResponse.json().catch(() => null)) as { modules?: string[] } | null)
+          : null;
+        if (!modulesResponse || !modulesResponse.ok) {
+          await supabase.auth.signOut({ scope: 'local' });
+          setErrorMessage('Server atau database sedang sibuk, login belum bisa diproses. Silakan coba lagi sebentar lagi.');
+          return;
+        }
+        if (!modulesBody?.modules?.length) {
+          await supabase.auth.signOut({ scope: 'local' });
+          setErrorMessage('Akun ini tidak memiliki akses ke sistem ini.');
+          return;
+        }
+
         const { data: idleSession, error: idleSessionError } = await supabase
           .rpc('d3_start_idle_session');
         const idleSessionStatus = Array.isArray(idleSession) ? idleSession[0] : null;

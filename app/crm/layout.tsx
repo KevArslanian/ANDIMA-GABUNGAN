@@ -54,6 +54,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         isManager={Boolean(scope.isManager)}
         userRole={scope.role}
         initialUsername={scope.name}
+        positionTitle={moduleUser?.positionTitle ?? null}
+        positionCode={moduleUser?.positionCode ?? null}
       />
       {children}
     </DashboardShell>

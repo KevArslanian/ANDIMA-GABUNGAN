@@ -12,7 +12,7 @@ const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", 
 const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 type Row = Record<string, unknown>;
-type Session = { db: SupabaseClient | null; user: Pick<User, "id" | "email" | "user_metadata" | "app_metadata">; role: string };
+type Session = { db: SupabaseClient | null; user: Pick<User, "id" | "email" | "user_metadata" | "app_metadata">; role: string; position?: string | null; positionCode?: string | null };
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -123,6 +123,8 @@ async function authorize(request: Request, permission: "read" | "validate" | "de
             app_metadata: { role: resolvedRole },
           },
           role: resolvedRole,
+          position: profile.position_title,
+          positionCode: profile.position_code,
         };
       }
     }
@@ -482,6 +484,9 @@ export const me = api(async (request) => {
     id: session.user.id,
     name: actorNameOf(session, session.user.id),
     role: session.role,
+    // Judul jabatan untuk label header (sama di semua modul); `role` tetap peran FAT untuk hak akses.
+    position: session.position ?? null,
+    position_code: session.positionCode ?? null,
     canValidate: canValidate(session.role),
     canDelete: canDeleteEvidence(session.role),
   });

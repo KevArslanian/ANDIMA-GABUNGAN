@@ -1,5 +1,6 @@
 "use client";
 
+import { positionLabel } from "@/lib/position-label";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -126,7 +127,7 @@ export default function Sidebar({
           if (isMounted) {
             setLoadedAccount({
               name,
-              role: String(result.data.role),
+              role: positionLabel(result.data.position_code, result.data.position, isEn ? "en" : "id") || String(result.data.role),
               initials: name.split(" ").filter(Boolean).map((p) => p[0]).join("").slice(0, 2).toUpperCase(),
             });
           }

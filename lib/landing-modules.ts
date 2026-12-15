@@ -5,9 +5,9 @@
 // MID memakai UUID jabatan/departemen; di sini dipakai kode dari d3_positions / d3_departments
 // (UUID Sales Executive di MID tidak ada di database, kodenya COM-SLS).
 
-export type LandingModuleId = "mid" | "commercial" | "customer_success" | "hr" | "it" | "finance";
+export type LandingModuleId = "mid" | "commercial" | "customer_success" | "hr" | "finance";
 
-export const LANDING_MODULE_ORDER: LandingModuleId[] = ["mid", "commercial", "customer_success", "hr", "it", "finance"];
+export const LANDING_MODULE_ORDER: LandingModuleId[] = ["mid", "commercial", "customer_success", "hr", "finance"];
 
 export type LandingAccessInput = {
   /** d3_positions.code akun (mis. DIR-GEN, HCC-HR-MGR, COM-SLS). */
@@ -25,8 +25,8 @@ export function getLandingModules({ positionCode, departmentCode }: LandingAcces
 
   // 1. Direktur: MID + modul bisnis (Commercial, Customer Success, Finance); tanpa IT dan Human Resources.
   if (position.startsWith("DIR-")) return only("mid", "commercial", "customer_success", "finance");
-  // 2. IT / SMKI: modul IT saja.
-  if (department === "IT" || position === "IT" || position.startsWith("IT-")) return only("it");
+  // 2. IT: SMKI dipisah menjadi aplikasi sendiri, jadi akun IT tidak punya modul di web ini (login ditolak).
+  if (department === "IT" || position === "IT" || position.startsWith("IT-")) return [];
   // 3. Sales Executive & Manager of Customer Success: Commercial & Customer Success.
   if (position === "COM-SLS" || position === "COM-CS-MGR") return only("commercial", "customer_success");
   // 4. Field Agent: Commercial (CRM) saja, tanpa Customer Success.

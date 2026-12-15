@@ -33,7 +33,6 @@ const protectedPathPrefixes = [
   "/profile",
   // Modul angkatan (login HRMS yang sama; akses modul dicek di layout & API masing-masing)
   "/mid",
-  "/smki",
   "/crm",
   "/ccr",
   // D3 - Employee Management
@@ -48,7 +47,7 @@ const protectedPathPrefixes = [
 ];
 
 /** Halaman modul lain (bukan HRMS) yang tetap wajib login; aksesnya dicek di layout modul masing-masing. */
-const NON_HRMS_PREFIXES = ["/mid", "/smki", "/crm", "/ccr"];
+const NON_HRMS_PREFIXES = ["/mid", "/crm", "/ccr"];
 
 /** Halaman HRMS (D1–D4): wajib login + modul HRMS (departemen HCC). */
 function isHrmsPage(pathname: string) {
@@ -152,7 +151,7 @@ export async function updateSession(request: NextRequest, extraRequestHeaders: R
   // Jalankan cek idle session dan cek akun (role + modul) secara paralel (Prisma langsung tanpa PostgREST/loadSchema)
   // untuk memangkas round-trip serial sebelum halaman mulai dirender (LCP).
   if (user && (protectedPath || staffOnlyApi || staffOnlyPage || hrmsApi || crmApi || ccrApi)) {
-    const needsAccount = staffOnlyApi || staffOnlyPage || hrmsPage || hrmsApi || crmApi || ccrApi;
+    const needsAccount = staffOnlyApi || staffOnlyPage || hrmsPage || hrmsApi || crmApi || ccrApi || pathname === "/";
     const [idleResult, account] = await Promise.all([
       // Sesi idle & lokasi kerja (aturan D3) hanya untuk halaman HRMS: hanya halaman HRMS yang memperbarui
       // timer idle (SessionIdleGuard), dan akun modul lain tidak wajib punya lokasi kerja HRMS.
@@ -200,6 +199,12 @@ export async function updateSession(request: NextRequest, extraRequestHeaders: R
             : "idle";
         return redirectToLogin(reason);
       }
+    }
+
+    // Landing: akun tanpa modul di web gabungan (mis. akun IT, SMKI dipisah) dikeluarkan dengan pesan "tidak memiliki akses".
+    if (pathname === "/" && modules && modules.length === 0) {
+      await supabase.auth.signOut({ scope: "local" });
+      return redirectToLogin("akses");
     }
 
     if (ccrApi && !hasFinance) {

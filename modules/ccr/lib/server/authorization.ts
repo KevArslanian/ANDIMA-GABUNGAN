@@ -13,6 +13,7 @@ export type CcrProfile = {
   position_id: string | null;
   department_id: string | null;
   position_title: string | null;
+  position_code: string | null;
   department_name: string | null;
   registration_status: string;
   resolved_role: CcrRole | null;
@@ -41,11 +42,14 @@ export async function getCcrProfile(
 
     let positionTitle: string | null = null;
     let departmentName: string | null = null;
+    // Web gabungan: jabatan selalu dibaca untuk menentukan Direktur (DIR-*), yang di CCR diperlakukan sebagai MANAGEMENT
+    // (sama seperti di CRM: Direktur memakai tampilan manajer). Tanpa ini card Finance Direktur berakhir di halaman ditolak.
+    const pos = reg.positionId
+      ? await prisma.d3Position.findUnique({ where: { id: reg.positionId } }).catch(() => null)
+      : null;
+    const isDirector = String(pos?.code ?? "").trim().toUpperCase().startsWith("DIR-");
     if (options.includeOrgDetails !== false) {
-      if (reg.positionId) {
-        const pos = await prisma.d3Position.findUnique({ where: { id: reg.positionId } }).catch(() => null);
-        positionTitle = pos?.title ?? null;
-      }
+      positionTitle = pos?.title ?? null;
       if (reg.departmentId) {
         const dept = await prisma.d3Department.findUnique({ where: { id: reg.departmentId } }).catch(() => null);
         departmentName = dept?.name ?? null;
@@ -60,9 +64,10 @@ export async function getCcrProfile(
       position_id: reg.positionId,
       department_id: reg.departmentId,
       position_title: positionTitle,
+      position_code: pos?.code ?? null,
       department_name: departmentName,
       registration_status: reg.registrationStatus,
-      resolved_role: role(reg.resolvedRole),
+      resolved_role: isDirector ? "MANAGEMENT" : role(reg.resolvedRole),
       is_active: Boolean(reg.isActive),
     };
   } catch {

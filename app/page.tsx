@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { LANGUAGE_COOKIE, normalizeAppLanguage } from "@/lib/language";
 import { getLandingModules } from "@/lib/landing-modules";
 import { isFatRole } from "@/modules/ccr/lib/c2/roles";
+import { positionLabel } from "@/lib/position-label";
 
 export const metadata: Metadata = {
   title: "Pilih Modul",
@@ -50,7 +51,8 @@ export default async function RootPage({ searchParams }: { searchParams: Promise
       modules={modules}
       financeHref={financeHref}
       userName={userName}
-      roleLabel={role ? labels[role] ?? role : language === "id" ? "Pengguna HRMS" : "HRMS User"}
+      // Label = judul jabatan (sama di semua modul); cadangan: role HRMS.
+      roleLabel={positionLabel(account?.d3_positions?.code, account?.d3_positions?.title, language) || (role ? labels[role] ?? role : language === "id" ? "Pengguna HRMS" : "HRMS User")}
       accessDenied={akses === "ditolak" ? "role" : akses === "modul" ? "module" : null}
       language={language}
     />

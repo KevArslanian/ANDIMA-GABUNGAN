@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, BarChart3, Briefcase, Building2, HeartHandshake, Lock, ShieldCheck, UserCheck, Wallet } from "lucide-react";
+import { ArrowRight, BarChart3, Briefcase, Building2, HeartHandshake, Lock, UserCheck, Wallet } from "lucide-react";
 import LandingLogoutButton from "@/components/landing/LandingLogoutButton";
 import type { AppLanguage } from "@/lib/language";
 import LanguageToggle from "@/components/i18n/LanguageToggle";
@@ -73,18 +73,6 @@ const MODULES: ModuleCard[] = [
     borderColor: "#FCA5A5",
     accentColor: "#EF4444",
     textColor: "#991B1B",
-  },
-  {
-    id: "it",
-    href: "/smki/dashboard",
-    code: "IT",
-    title: "Information Security Management",
-    description: { id: "Manajemen keamanan informasi, audit log aktivitas, dan keaktifan akun sistem.", en: "Information security, activity audit logs, and system account status." },
-    icon: <ShieldCheck className="h-7 w-7 text-[#A855F7]" />,
-    bgLight: "#FAF5FF",
-    borderColor: "#E9D5FF",
-    accentColor: "#A855F7",
-    textColor: "#6B21A8",
   },
   {
     id: "finance",

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAccount, accountRole, type Account } from "@/modules/ccr/components/account-provider";
+import { useAccount, accountLabel, type Account } from "@/modules/ccr/components/account-provider";
+import { useLanguage } from "@/modules/ccr/lib/i18n/LanguageContext";
 import { readJsonResponse } from "@/modules/ccr/lib/clientHttp";
 
 type AccountState = {
@@ -21,12 +22,13 @@ let inflightAccountPromise: Promise<AccountState | null> | null = null;
 
 export default function HeaderAccount() {
   const { account: loaded } = useAccount();
+  const { language } = useLanguage();
   const [account, setAccount] = useState<AccountState>(() => {
     if (loaded) {
       const next = {
         initials: loaded.initials || "AU",
         name: loaded.full_name || "Andima User",
-        role: accountRole(loaded.app_role, "CCR User"),
+        role: accountLabel(loaded, "CCR User"),
       };
       cachedAccountState = next;
       return next;
@@ -39,7 +41,7 @@ export default function HeaderAccount() {
       const next = {
         initials: loaded.initials || "AU",
         name: loaded.full_name || "Andima User",
-        role: accountRole(loaded.app_role, "CCR User"),
+        role: accountLabel(loaded, "CCR User"),
       };
       cachedAccountState = next;
       setAccount(next);
@@ -64,7 +66,7 @@ export default function HeaderAccount() {
               const next: AccountState = {
                 initials: data.initials || "AU",
                 name: data.full_name || "Andima User",
-                role: accountRole(data.app_role, "CCR User"),
+                role: accountLabel(data, "CCR User"),
               };
               cachedAccountState = next;
               return next;
@@ -102,7 +104,7 @@ export default function HeaderAccount() {
           {account.name}
         </span>
         <span className="max-w-36 truncate text-[10.5px] font-normal text-[#64748B] mt-0.5">
-          {account.role}
+          {loaded ? accountLabel(loaded, "CCR User", language) : account.role}
         </span>
       </div>
     </div>

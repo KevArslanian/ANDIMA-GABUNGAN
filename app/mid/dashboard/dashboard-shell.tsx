@@ -1,6 +1,7 @@
 'use client';
 
-import { Text, LanguageSwitcher as BaseLanguageSwitcher, useUiText } from '@/modules/mid/components/language';
+import { Text, LanguageSwitcher as BaseLanguageSwitcher, useLanguage, useUiText } from '@/modules/mid/components/language';
+import { positionLabel } from '@/lib/position-label';
 import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -39,7 +40,7 @@ const positionLabels: Record<string, string> = {
   '58706b7f-950b-4e71-b066-792fbd91424d': 'Sales Executive',
 };
 
-type HeaderProfile = { name: string; position: string };
+type HeaderProfile = { name: string; position: string; positionCode?: string | null };
 const guestProfile: HeaderProfile = { name: 'Guest', position: 'Belum login' };
 let lastHeaderProfile: { userId: string; profile: HeaderProfile } | null = null;
 
@@ -478,9 +479,15 @@ function SupabaseDashboardShell({
         ).maybeSingle();
         if (!isCurrent()) return;
         if (!profileError && data) {
+          // Web gabungan: judul jabatan dari d3_positions (label sama di semua modul); daftar MID sebagai cadangan.
+          const { data: positionRow } = data.position_id
+            ? await supabase.from('d3_positions').select('title, code').eq('id', data.position_id).maybeSingle()
+            : { data: null };
+          if (!isCurrent()) return;
           const resolvedProfile = {
             name: data.full_name?.trim() || fallback.name,
-            position: positionLabels[data.position_id] || fallback.position || 'Pengguna',
+            position: positionRow?.title?.trim() || positionLabels[data.position_id] || fallback.position || 'Pengguna',
+            positionCode: positionRow?.code ?? null,
           };
           lastHeaderProfile = { userId: user.id, profile: resolvedProfile };
           setProfile(resolvedProfile);
@@ -502,7 +509,9 @@ function SupabaseDashboardShell({
 
   const displayName = profile.name === 'Memuat…' ? 'Memuat…' : profile.name.trim() || 'Guest';
   const initial = displayName.charAt(0).toUpperCase() || 'G';
-  const roleLabel = profile.position || '…';
+  const midLanguage = useLanguage();
+  // Direktur: "Director"/"Direktur" sesuai bahasa MID (lib/position-label.ts); jabatan lain: judul jabatan.
+  const roleLabel = positionLabel(profile.positionCode, profile.position, midLanguage) || profile.position || '…';
   const currentBreadcrumb = breadcrumbLabels[activePage];
   const breadcrumbs =
     activePage === 'profile'
