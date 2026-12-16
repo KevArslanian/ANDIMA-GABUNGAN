@@ -2,10 +2,6 @@
 
 # Andima: Web Gabungan Angkatan (HRMS · MID · CRM · CCR)
 
-**Satu aplikasi web untuk PT Andima Transportindo: Human Resource Management System (D1–D4), Management Information Dashboard, Customer Relationship Management, dan Customer Credit Risk dalam satu login.**
-
-*Manajemen Posisi & Kompetensi D1 · Recruitment D2 · Manajemen Karyawan D3 · Performance & Training D4 · Dashboard MID · CRM Commercial & Customer Success · CCR Finance (C1 × C2)*
-
 [![Next.js](https://img.shields.io/badge/Next.js-16.4-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19.2.8-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -42,19 +38,19 @@
 
 ## 1. Tentang Sistem
 
-Repository ini menggabungkan aplikasi beberapa squad angkatan menjadi **satu aplikasi Next.js 16 (App Router)** dengan:
+Repository ini menggabungkan empat sistem angkatan menjadi **satu aplikasi Next.js 16 (App Router)** dengan:
 
 - **satu database PostgreSQL** bersama (saat ini di **Aiven**),
 - **satu login** (tabel `b2_register` milik MID) dan satu cookie sesi,
 - **satu landing page** (`/`) yang menampilkan kartu modul sesuai jabatan dan departemen akun,
 - bahasa **EN/ID** di setiap modul.
 
-| Kartu di landing page | Modul | Asal kode | URL awal |
+| Kartu di landing page | Sistem | Asal kode | URL awal |
 | --- | --- | --- | --- |
 | **MID** | Management Information Dashboard | Andima-MID | `/mid/dashboard` |
-| **Commercial** & **Customer Success** | CRM (A1–A3) | Andima-CRM | `/crm` (diarahkan ke beranda sesuai role CRM) |
-| **Human Resources** | HRMS D1–D4 | Squad D1–D4 | HR → `/face-biometric-attendance`, lainnya → `/employees` |
-| **Finance** | CCR (C1 Customer Credit Risk + C2 Cost & Tax) | Andima-POS / Andima-CCR | Jabatan FAT → `/ccr/dashboard` (C2), lainnya → `/ccr/sales-overview` (C1) |
+| **Commercial** & **Customer Success** | CRM (Customer Relationship Management) | Andima-CRM | `/crm` (diarahkan ke beranda sesuai role CRM) |
+| **Human Resources** | HRMS (Human Resource Management System) | Andima-HRMS | HR → `/face-biometric-attendance`, lainnya → `/employees` |
+| **Finance** | CCR (Customer Credit Risk, Cost & Tax) | Andima-POS / Andima-CCR | Jabatan FAT → `/ccr/dashboard` (Cost & Tax), lainnya → `/ccr/sales-overview` (Customer Credit Risk) |
 
 Alur pengguna: **`/login` → landing page (`/`) → kartu modul yang boleh dibuka** (lihat [bagian 9](#9-login-modul--hak-akses)). SMKI sudah dipisah menjadi aplikasi sendiri, jadi akun departemen IT tidak punya modul di web ini dan login-nya ditolak.
 
@@ -62,16 +58,16 @@ Alur pengguna: **`/login` → landing page (`/`) → kartu modul yang boleh dibu
 
 ## 2. Modul & Fitur Utama
 
-### 2.1 HRMS (Human Resources) (D1–D4)
+### 2.1 HRMS (Human Resources)
 
-| Modul | Isi | Halaman utama |
+| Fitur | Isi | Halaman utama |
 | --- | --- | --- |
-| **D1 · Manajemen Posisi & Kompetensi** | Departemen, posisi jabatan, requirement & sertifikasi posisi, definisi KPI beserta riwayatnya, Gap Analysis (opsi data dummy), laporan & ekspor (CSV/Excel/PDF + email terjadwal), log aktivitas | `/manajemen-posisi-dan-kompetensi/*` |
-| **D2 · Recruitment Pipeline** | Portal lowongan publik, form pendaftaran pelamar, kanban kandidat, Fit & Proper, buka/tutup lowongan, email kandidat, pembuatan Employee ID dari kode jabatan `d3_positions`, integrasi MID | `/jobs`, `/registration-form`, `/kanban`, `/fit-proper`, `/job-openings` |
-| **D3 · Manajemen Karyawan** | Direktori & profil pegawai, registrasi & presensi biometrik wajah, riwayat & koreksi presensi, presensi & produktivitas, feedback & reward, laporan & tiket karyawan, logout otomatis saat idle | `/employees`, `/biometric-enrollment`, `/face-biometric-attendance`, `/attendance`, `/attendance-productivity`, `/feedback-reward`, `/employee-report-ticket` |
-| **D4 · Performance & Training** | People Dashboard, Performance Review & scorecard, KPI bulanan & Daily KPI, Competency Gap, Development Requirement, Training Tracking (termasuk bulk), profil | `/dashboard`, `/performance`, `/kpi`, `/daily-kpi`, `/competency`, `/development`, `/training`, `/profile` |
+| **Manajemen Posisi & Kompetensi** | Departemen, posisi jabatan, requirement & sertifikasi posisi, definisi KPI beserta riwayatnya, Gap Analysis (opsi data dummy), laporan & ekspor (CSV/Excel/PDF + email terjadwal), log aktivitas | `/manajemen-posisi-dan-kompetensi/*` |
+| **Recruitment** | Portal lowongan publik, form pendaftaran pelamar, kanban kandidat, Fit & Proper, buka/tutup lowongan, email kandidat, pembuatan Employee ID dari kode jabatan `d3_positions`, integrasi MID | `/jobs`, `/registration-form`, `/kanban`, `/fit-proper`, `/job-openings` |
+| **Manajemen Karyawan** | Direktori & profil pegawai, registrasi & presensi biometrik wajah, riwayat & koreksi presensi, presensi & produktivitas, feedback & reward, laporan & tiket karyawan, logout otomatis saat idle | `/employees`, `/biometric-enrollment`, `/face-biometric-attendance`, `/attendance`, `/attendance-productivity`, `/feedback-reward`, `/employee-report-ticket` |
+| **Performance & Training** | People Dashboard, Performance Review & scorecard, KPI bulanan & Daily KPI, Competency Gap, Development Requirement, Training Tracking (termasuk bulk), profil | `/dashboard`, `/performance`, `/kpi`, `/daily-kpi`, `/competency`, `/development`, `/training`, `/profile` |
 
-Satu lonceng notifikasi di navbar HRMS menggabungkan notifikasi tiket D3, Feedback & Reward D3, dan pengingat D4 ([`components/notifications/`](components/notifications)).
+Satu lonceng notifikasi di navbar HRMS menggabungkan notifikasi tiket karyawan, Feedback & Reward, dan pengingat Performance & Training ([`components/notifications/`](components/notifications)).
 
 ### 2.2 MID (Management Information Dashboard)
 
@@ -95,17 +91,17 @@ Tiga role CRM: **Manager of Customer Success**, **Sales Executive**, dan **Field
 | `/crm/company-list`, `/crm/meeting-schedule`, `/crm/record-conversation`, `/crm/task-of-field-agent`, `/crm/field-agent-management`, `/crm/field-agent-access` | Manajer & Sales Executive |
 | `/crm/need-backup` | Manajer (tiket permintaan backup) |
 
-API CRM ada di `/api/crm/*` (customer, meeting, record conversation, tugas A3, dashboard, ekspor).
+API CRM ada di `/api/crm/*` (customer, meeting, record conversation, tugas Field Agent, dashboard, ekspor).
 
-### 2.4 CCR Finance (C1 Customer Credit Risk × C2 Cost & Tax)
+### 2.4 CCR (Finance)
 
 | Bagian | Halaman | Isi |
 | --- | --- | --- |
-| **C1** | `/ccr/sales-overview` | Kartu metrik makro & pajak, grafik tren, Customer Cost Breakdown, ekspor PDF/Excel/CSV |
+| **Customer Credit Risk** | `/ccr/sales-overview` | Kartu metrik makro & pajak, grafik tren, Customer Cost Breakdown, ekspor PDF/Excel/CSV |
 | | `/ccr/uploaded-documents` | Unggah & validasi *Company Sales Report* / *Outstanding Report* (`.xlsx`, `.xls`, `.pdf`) |
 | | `/ccr/customer-analytics` | Analitik per pelanggan, faktur, tren & catatan pembayaran |
 | | `/ccr/overdue-alert` | Pemantauan faktur jatuh tempo, log tindak lanjut, eskalasi ke MID |
-| **C2** | `/ccr/dashboard`, `/ccr/data-upload`, `/ccr/evidence`, `/ccr/validation`, `/ccr/export-report` | Unggah data biaya, bukti dokumen, validasi & penguncian periode, laporan |
+| **Cost & Tax** | `/ccr/dashboard`, `/ccr/data-upload`, `/ccr/evidence`, `/ccr/validation`, `/ccr/export-report` | Unggah data biaya, bukti dokumen, validasi & penguncian periode, laporan |
 | Bersama | `/ccr/tax-tracing` | Tax Component Tracing |
 
 API CCR ada di `/api/ccr/*`. File unggahan CCR disimpan di object storage S3-compatible (RustFS atau S3 lain, lihat [bagian 7](#7-environment-variables)).
@@ -121,28 +117,28 @@ Browser
 proxy.ts  (Next.js 16 "proxy", pengganti middleware) → utils/supabase/middleware.ts
   │  • cek sesi login, halaman/API modul wajib login
   │  • hitung modul akun (lib/landing-modules.ts) → tolak HRMS/CRM/CCR bila bukan modulnya
-  │  • HRMS: logout otomatis (idle) D3 + tolak halaman/API khusus HR & Manager (lib/access-rules.ts)
-  │  • D1: rate limit, CSRF, CSP ber-nonce (utils/d1Security.ts)
+  │  • HRMS: logout otomatis (idle) + tolak halaman/API khusus HR & Manager (lib/access-rules.ts)
+  │  • HRMS Manajemen Posisi: rate limit, CSRF, CSP ber-nonce (utils/d1Security.ts)
   │  • CRM: header x-pathname
   ▼
 Next.js App Router
   ├── Halaman: HRMS (app/…, app/(d4)), /mid, /crm, /ccr
-  ├── API modul: /api/d1, /api/squad-d2, /api/d4, /api/mid, /api/crm, /api/ccr,
+  ├── API modul: /api/d1, /api/squad-d2, /api/d4 (HRMS), /api/mid, /api/crm, /api/ccr,
   │              /api/activity, /api/login-log, /api/modules/me, /api/v1/integrations/mid/metrics
   └── /api/db/*  ── lapisan database bersama (lib/db/)
         • meniru API Supabase: PostgREST (/rest/v1), Auth/GoTrue (/auth/v1), Storage (/storage/v1)
-        • aturan baris D3 & D4 ditegakkan di sini (lib/db/postgrest.ts, ported-functions.ts, d4-rules.ts)
+        • aturan baris HRMS ditegakkan di sini (lib/db/postgrest.ts, ported-functions.ts, d4-rules.ts)
   │
   ▼
-PostgreSQL (Aiven)  ◀── juga dipakai langsung oleh Prisma (lib/db/prisma.ts, modules/ccr/lib/prisma.ts) dan SQL D2
+PostgreSQL (Aiven)  ◀── juga dipakai langsung oleh Prisma (lib/db/prisma.ts, modules/ccr/lib/prisma.ts) dan SQL Recruitment
 ```
 
 Hal penting yang perlu dipahami:
 
 - **Kode lama memakai `supabase-js`, tetapi tidak ada Supabase.** Semua panggilan `supabase-js` diarahkan ke alamat buatan `http://db.local/api/db` dan dilayani aplikasi ini sendiri di `/api/db` ([`lib/db/handler.ts`](lib/db/handler.ts)). Di server, `fetch` ke alamat itu dicegat tanpa lewat jaringan ([`instrumentation.ts`](instrumentation.ts), [`lib/db/server-fetch.ts`](lib/db/server-fetch.ts)).
-- **Satu koneksi database** untuk semua modul: pool `pg` di [`lib/db/pool.ts`](lib/db/pool.ts). Prisma HRMS ([`lib/db/prisma.ts`](lib/db/prisma.ts)), Prisma CCR, dan SQL mentah D2 memakai pengaturan SSL yang sama.
+- **Satu koneksi database** untuk semua modul: pool `pg` di [`lib/db/pool.ts`](lib/db/pool.ts). Prisma HRMS ([`lib/db/prisma.ts`](lib/db/prisma.ts)), Prisma CCR, dan SQL mentah Recruitment memakai pengaturan SSL yang sama.
 - **Satu login untuk semua modul.** Login memakai tabel bersama `b2_register`. Token berupa JWT yang ditandatangani `AUTH_SECRET`, disimpan di cookie `sb-neon-auth-token` ([`lib/db/auth.ts`](lib/db/auth.ts)). Password lama berupa teks biasa, akun baru di-hash bcrypt (`pgcrypto`). CRM, CCR, dan MID membaca user dari sesi ini ([`lib/module-access.ts`](lib/module-access.ts)), bukan dari login asli masing-masing.
-- **Logout otomatis (idle)** dari D3 berlaku di halaman HRMS: sesi berakhir setelah 30 menit tanpa aktivitas (tabel `private.d3_idle_logout_policy`). Akun HRMS yang pegawainya belum punya **lokasi kerja** di D3 tidak bisa masuk (pesan *Work location is not configured*). Logout dari modul lain kembali ke landing page.
+- **Logout otomatis (idle)** berlaku di halaman HRMS: sesi berakhir setelah 30 menit tanpa aktivitas (tabel `private.d3_idle_logout_policy`). Akun HRMS yang pegawainya belum punya **lokasi kerja** tidak bisa masuk (pesan *Work location is not configured*). Logout dari modul lain kembali ke landing page.
 - **Bahasa EN/ID** HRMS disimpan di cookie `andima-hrms-language` (default English, [`lib/language.ts`](lib/language.ts)). MID, CRM, dan CCR memakai provider bahasa masing-masing.
 - **Akses tabel lewat `/api/db`** juga dibatasi per modul: tabel `d1_`–`d4_` hanya untuk akun HRMS, tabel `a1_`–`a3_` hanya untuk akun CRM ([`lib/access-rules.ts`](lib/access-rules.ts)).
 
@@ -158,8 +154,8 @@ Hal penting yang perlu dipahami:
 | **npm** | ≥ 10 | Memakai `package-lock.json` (`npm ci`) |
 | **PostgreSQL** | **17/18** (Aiven 18.7, minimal 16) | Database tunggal semua modul |
 | **`psql` / `pg_dump`** | ≥ 16 | Menjalankan file SQL dari terminal |
-| **Object storage S3-compatible** | opsional | File pelamar D2 dan dokumen CCR. Tanpa S3, upload HRMS disimpan di disk (`STORAGE_DIR`) |
-| **Docker** | opsional | Hanya untuk tes pgTAP D3 (`npm run test:rls:d3`, `test:session-idle`) |
+| **Object storage S3-compatible** | opsional | File pelamar Recruitment dan dokumen CCR. Tanpa S3, upload HRMS disimpan di disk (`STORAGE_DIR`) |
+| **Docker** | opsional | Hanya untuk tes pgTAP HRMS (`npm run test:rls:d3`, `test:session-idle`) |
 
 ### 4.2 Dependencies Utama (`package.json`)
 
@@ -172,11 +168,11 @@ Hal penting yang perlu dipahami:
 | Database & ORM | `prisma`, `@prisma/client`, `@prisma/adapter-pg`, `pg` | `7.10.1` / `^8.23.1` | 2 skema Prisma + pool `pg` bersama |
 | Klien DB lama | `@supabase/supabase-js`, `@supabase/ssr` | `^2.117.2` / `^0.12.7` | Diarahkan ke `/api/db`, bukan Supabase |
 | Auth | `jose`, `bcryptjs` | `^6.3.1` / `^3.0.3` | JWT sesi & hashing password |
-| Biometrik | `@vladmandic/human` | `3.3.6` | Pengenalan wajah D3 (browser, WebGL) |
+| Biometrik | `@vladmandic/human` | `3.3.6` | Pengenalan wajah untuk presensi HRMS (browser, WebGL) |
 | Grafik & ikon | `recharts`, `lucide-react` | `^3.11.3` / `^1.47.0` | Grafik MID/CRM/CCR, ikon |
 | Ekspor & parsing | `jspdf`, `jspdf-autotable`, `exceljs`, `xlsx`, `papaparse`, `pdfjs-dist` | lihat `package.json` | Laporan PDF/Excel/CSV, parsing dokumen CCR |
-| Storage | `@aws-sdk/client-s3`, `s3-presigned-post`, `s3-request-presigner`, `files-sdk` | `^3.1181.0`, `^3.2.2` | Upload D2 & CCR |
-| Email | `nodemailer` | `^10.1.0` | Laporan D1 & email kandidat D2 |
+| Storage | `@aws-sdk/client-s3`, `s3-presigned-post`, `s3-request-presigner`, `files-sdk` | `^3.1181.0`, `^3.2.2` | Upload Recruitment & CCR |
+| Email | `nodemailer` | `^10.1.0` | Laporan Manajemen Posisi & email kandidat Recruitment |
 | Validasi & UI | `zod`, `sweetalert2`, `ua-parser-js` | lihat `package.json` | Validasi input, dialog, info perangkat log login |
 | Linting | `eslint`, `eslint-config-next` | `^9` / `^16.4.6` | Aturan kualitas kode |
 
@@ -191,44 +187,44 @@ ANDIMA-GABUNGAN/
 ├── app/                                   # Halaman & API (App Router)
 │   ├── page.tsx                           #   landing page: kartu modul sesuai akun
 │   ├── login/, register/                  #   login & registrasi akun (b2_register)
-│   ├── (d4)/                              #   halaman D4 (/dashboard, /performance, /kpi, …)
-│   ├── manajemen-posisi-dan-kompetensi/   #   halaman D1
-│   ├── squad-d2/src/                      #   kode D2, URL pendek lewat rewrite di next.config.ts
-│   ├── employees/, attendance/, feedback-reward/, employee-report-ticket/, …   # halaman D3
+│   ├── manajemen-posisi-dan-kompetensi/   #   HRMS: Manajemen Posisi & Kompetensi
+│   ├── squad-d2/src/                      #   HRMS: Recruitment, URL pendek lewat rewrite di next.config.ts
+│   ├── employees/, attendance/, feedback-reward/, employee-report-ticket/, …   # HRMS: Manajemen Karyawan
+│   ├── (d4)/                              #   HRMS: Performance & Training (/dashboard, /performance, /kpi, …)
 │   ├── mid/dashboard/                     #   halaman MID
 │   ├── crm/                               #   halaman CRM
-│   ├── ccr/                               #   halaman CCR (C1 & C2)
+│   ├── ccr/                               #   halaman CCR
 │   └── api/
 │       ├── d1/, squad-d2/, d4/            #   API HRMS
-│       ├── mid/, crm/, ccr/               #   API modul angkatan
+│       ├── mid/, crm/, ccr/               #   API MID, CRM, CCR
 │       ├── db/[...path]/                  #   lapisan database bersama (/api/db)
 │       ├── activity/, login-log/          #   log aktivitas & log login (dibaca SMKI)
 │       ├── modules/me/                    #   modul yang boleh dibuka akun aktif
 │       └── v1/integrations/mid/metrics/   #   endpoint integrasi MID (API key)
 ├── components/                            # Komponen HRMS bersama: Sidebar, AppShell, navbar, notifikasi, landing, UI
 ├── modules/
-│   ├── d4/                                #   domain, server, dan UI D4
+│   ├── d4/                                #   domain, server, dan UI HRMS Performance & Training
 │   ├── mid/                               #   komponen, i18n (Azure Translator), query MID
 │   ├── crm/                               #   komponen, layanan, role & i18n CRM
-│   └── ccr/                               #   komponen, lib C1/C2, Prisma CCR (prisma/schema.prisma)
+│   └── ccr/                               #   komponen, lib, dan Prisma CCR (prisma/schema.prisma)
 ├── lib/
-│   ├── db/                                #   pool, Prisma, auth, PostgREST, storage, aturan D3/D4
+│   ├── db/                                #   pool, Prisma, auth, PostgREST, storage, aturan baris HRMS
 │   ├── access-rules.ts                    #   aturan halaman/API/tabel per role & modul
 │   ├── landing-modules.ts                 #   modul yang boleh dibuka per jabatan/departemen
 │   ├── module-access.ts                   #   user login + cek akses modul untuk API MID/CRM/CCR
 │   ├── login-log.ts, idle-activity.ts, language.ts, d2-roles.ts, …
 │   └── generated/prisma/                  #   hasil prisma generate (jangan diedit)
-├── utils/                                 # Helper HRMS (keamanan & laporan D1, klien supabase → /api/db, Feedback & Reward)
+├── utils/                                 # Helper HRMS (keamanan & laporan, klien supabase → /api/db, Feedback & Reward)
 ├── database/
 │   ├── schema/                            #   SQL untuk database baru (bagian 8.3)
 │   └── aiven/                             #   SQL pelengkap & pembatalan untuk Aiven (bagian 8.2)
 ├── prisma/schema.prisma                   # Skema HRMS + tabel bersama: 68 model + 3 enum
-├── scripts/                               # generator aturan D3, seeder, tes D3 & D4
+├── scripts/                               # generator aturan baris HRMS, seeder, tes HRMS
 ├── supabase/                              # riwayat migrasi Supabase lama & tes pgTAP (referensi)
-├── docs/d4/                               # dokumentasi D4 (alur, API, test plan, runbook)
-├── proxy.ts                               # proxy Next.js 16: sesi, modul, role, keamanan D1
-├── instrumentation.ts                     # mencegat fetch ke /api/db di server + penjadwal laporan D1
-├── next.config.ts                         # security header, rewrite URL D2, alias Turbopack
+├── docs/d4/                               # dokumentasi HRMS Performance & Training (alur, API, test plan, runbook)
+├── proxy.ts                               # proxy Next.js 16: sesi, modul, role, keamanan
+├── instrumentation.ts                     # mencegat fetch ke /api/db di server + penjadwal email laporan HRMS
+├── next.config.ts                         # security header, rewrite URL Recruitment, alias Turbopack
 ├── prisma.config.ts                       # membaca DATABASE_URL dari env atau .env.local
 ├── .github/workflows/                     # CI
 ├── .env.example                           # template env
@@ -275,26 +271,26 @@ Template ada di [`.env.example`](.env.example). Lokal → `.env.local`, Vercel �
 | `AUTH_SECRET` | 48 byte acak | Kunci tanda tangan token login. Buat: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
 | `NEXT_PUBLIC_SUPABASE_URL` | `http://db.local/api/db` | Alamat buatan untuk `supabase-js`. **Jangan** diisi URL Supabase. (Nilai lama `http://neon.local/api/neon` masih dikenali.) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `neon-public` | Kunci publik lapisan `/api/db` (bukan rahasia). |
-| `SUPABASE_SERVICE_ROLE_KEY` | string acak rahasia | Kunci server untuk API D1 & D2. Jangan diberi awalan `NEXT_PUBLIC_`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | string acak rahasia | Kunci server untuk API Manajemen Posisi & Recruitment. Jangan diberi awalan `NEXT_PUBLIC_`. |
 
 ### 7.2 Sesuai Fitur
 
-| Variabel | Modul | Dipakai untuk |
+| Variabel | Sistem | Dipakai untuk |
 | --- | --- | --- |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | D1, D2 | Email laporan D1 dan email kandidat D2 (`nodemailer`). |
-| `NEXT_PUBLIC_APP_URL` | D2 | URL aplikasi untuk tautan di email kandidat (default `http://localhost:3000`). |
-| `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | D2, CCR | Penyimpanan CV & sertifikat pelamar D2. Juga dipakai CCR bila `RUSTFS_*` kosong. |
-| `STORAGE_BUCKET` (default `d2-applicant-resumes`), `STORAGE_BUCKET_CERTIFICATES` (default `d2-certificates`) | D2 | Nama bucket D2. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | HRMS | Email laporan Manajemen Posisi dan email kandidat Recruitment (`nodemailer`). |
+| `NEXT_PUBLIC_APP_URL` | HRMS | URL aplikasi untuk tautan di email kandidat (default `http://localhost:3000`). |
+| `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | HRMS, CCR | Penyimpanan CV & sertifikat pelamar Recruitment. Juga dipakai CCR bila `RUSTFS_*` kosong. |
+| `STORAGE_BUCKET` (default `d2-applicant-resumes`), `STORAGE_BUCKET_CERTIFICATES` (default `d2-certificates`) | HRMS | Nama bucket Recruitment. |
 | `RUSTFS_ENDPOINT`, `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY`, `RUSTFS_BUCKET`, `RUSTFS_REGION` | CCR | Object storage dokumen CCR (RustFS/S3). `RUSTFS_ACCESS_KEY_ID` / `RUSTFS_SECRET_ACCESS_KEY` juga dibaca. |
-| `STORAGE_DIR` (default `.neon-storage`) | HRMS, CRM | Folder lokal untuk file yang diunggah lewat `/api/db/storage` (lampiran tiket, sampel wajah D3, dokumen CRM). Harus bisa ditulis proses Node. |
+| `STORAGE_DIR` (default `.neon-storage`) | HRMS, CRM | Folder lokal untuk file yang diunggah lewat `/api/db/storage` (lampiran tiket, sampel wajah, dokumen CRM). Harus bisa ditulis proses Node. |
 | `PUBLIC_BUCKETS` | semua | Daftar bucket yang boleh dibaca tanpa login (dipisah koma). |
 | `NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET` | CRM | Bucket dokumen record conversation (default `a2-record-documents`). |
 | `DB_POOL_MAX` | semua | Jumlah maksimal koneksi database per server. Default **3 di Vercel**, 10 di server biasa. Turunkan bila slot koneksi Aiven sering penuh. |
-| `MID_INTEGRATION_API_KEY` | D2 → MID | API key endpoint `/api/v1/integrations/mid/metrics` (juga menerima `MID_API_KEY` / `INTEGRATION_API_KEY`). |
-| `CCR_API_BASE_URL` | MID | Opsional. Bila diisi, metrik penjualan dashboard MID diambil dari CCR eksternal. Bila kosong, dihitung langsung dari tabel C1. |
+| `MID_INTEGRATION_API_KEY` | HRMS → MID | API key endpoint `/api/v1/integrations/mid/metrics` (juga menerima `MID_API_KEY` / `INTEGRATION_API_KEY`). |
+| `CCR_API_BASE_URL` | MID | Opsional. Bila diisi, metrik penjualan dashboard MID diambil dari CCR eksternal. Bila kosong, dihitung langsung dari tabel CCR. |
 | `AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION` | MID | Terjemahan otomatis teks dinamis MID. Tanpa ini, teks tampil apa adanya. |
 | `AZURE_TRANSLATOR_RESOURCE_ID`, `AZURE_MONITOR_TENANT_ID`, `AZURE_MONITOR_CLIENT_ID`, `AZURE_MONITOR_CLIENT_SECRET` | MID | Opsional, untuk membaca kuota pemakaian Azure Translator (`/api/mid/translate/usage`). |
-| `NEXT_PUBLIC_D4_DATA_MODE=fixture`, `NEXT_PUBLIC_D4_FIXTURE_ROLE`, `…_ROWS`, `…_ALERTS` | D4 | **Hanya** untuk pratinjau D4 dengan data contoh di `next dev`. Jangan diisi di production. |
+| `NEXT_PUBLIC_D4_DATA_MODE=fixture`, `NEXT_PUBLIC_D4_FIXTURE_ROLE`, `…_ROWS`, `…_ALERTS` | HRMS | **Hanya** untuk pratinjau Performance & Training dengan data contoh di `next dev`. Jangan diisi di production. |
 | `NEXT_PUBLIC_NEON_SALES_PREVIEW=1` | MID | **Hanya** `next dev`: pratinjau halaman Sales Performance MID. |
 
 Nama env lama `NEON_STORAGE_DIR`, `NEON_STORAGE_BUCKET`, `NEON_STORAGE_BUCKET_CERTIFICATES`, `NEON_PUBLIC_BUCKETS`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, dan `SUPABASE_STORAGE_BUCKET` masih dibaca sebagai cadangan, tetapi sebaiknya diganti ke nama baru. `JWT_SECRET` milik CCR asli **tidak** dipakai lagi karena CCR memakai login gabungan.
@@ -303,7 +299,7 @@ Nama env lama `NEON_STORAGE_DIR`, `NEON_STORAGE_BUCKET`, `NEON_STORAGE_BUCKET_CE
 
 ## 8. Database
 
-Semua modul memakai **satu database PostgreSQL bersama**: tabel berawalan `d1_`–`d4_` (HRMS), `a1_`–`a3_` (CRM), `c1_`/`c2_` (CCR), `b1_`–`b3_` (MID/SMKI, termasuk `b2_register`), plus tabel referensi bersama seperti `d3_positions`, `d3_departments`, dan `position_requirements`. Setiap tabel dimiliki squad masing-masing. **Tabel bersama (`b2_register` dll.) jangan diubah tanpa izin pemiliknya (MID)**.
+Semua sistem memakai **satu database PostgreSQL bersama**: tabel berawalan `d1_`–`d4_` (HRMS), `a1_`–`a3_` (CRM), `c1_`/`c2_` (CCR), `b1_`–`b3_` (MID/SMKI, termasuk `b2_register`), plus tabel referensi bersama seperti `d3_positions`, `d3_departments`, dan `position_requirements`. Setiap tabel dimiliki tim sistemnya masing-masing. **Tabel bersama (`b2_register` dll.) jangan diubah tanpa izin pemiliknya (MID)**.
 
 ### 8.1 Menghubungkan ke Aiven
 
@@ -322,17 +318,17 @@ PGSSLMODE=verify-full PGSSLROOTCERT=ca.pem psql "SERVICE_URI_AIVEN" -c "select c
 
 ### 8.2 Melengkapi database Aiven yang sudah ada (`database/aiven/`)
 
-Database Aiven tim sudah berisi tabel D1–D4, tetapi tanpa fungsi, trigger, default, dan constraint. File di [`database/aiven/`](database/aiven) melengkapinya (dibuat dari database lokal yang benar). **Status 15 Des 2026: 01, 02, 03, dan 05 sudah dijalankan di Aiven.**
+Database Aiven tim sudah berisi tabel HRMS, tetapi tanpa fungsi, trigger, default, dan constraint. File di [`database/aiven/`](database/aiven) melengkapinya (dibuat dari database lokal yang benar). **Status 15 Des 2026: 01, 02, 03, dan 05 sudah dijalankan di Aiven.**
 
 | File | Isi | Wajib? |
 | --- | --- | --- |
-| `01_struktur_d1_d4.sql` | ekstensi `pgcrypto`/`uuid-ossp` + fungsi `crypt` (login), schema `private` & `auth` (fungsi saja), 81 fungsi D, tabel/view D yang kurang, 3 kolom baru | ✅ |
-| `02_lengkapi_tabel_lama.sql` | default, NOT NULL, identity, unique, check & foreign key (`NOT VALID`), index untuk tabel D yang sudah ada | ✅ |
-| `03_data_tabel_baru.sql` | data `d2_job_openings` & pengaturan idle D3 *(diabaikan git)* | ✅ |
+| `01_struktur_d1_d4.sql` | ekstensi `pgcrypto`/`uuid-ossp` + fungsi `crypt` (login), schema `private` & `auth` (fungsi saja), 81 fungsi HRMS, tabel/view HRMS yang kurang, 3 kolom baru | ✅ |
+| `02_lengkapi_tabel_lama.sql` | default, NOT NULL, identity, unique, check & foreign key (`NOT VALID`), index untuk tabel HRMS yang sudah ada | ✅ |
+| `03_data_tabel_baru.sql` | data `d2_job_openings` & pengaturan idle *(diabaikan git)* | ✅ |
 | `04_data_sinkron_opsional.sql` | menambah baris data lama dari lokal yang belum ada di Aiven *(diabaikan git, berisi data pegawai)* | opsional |
-| `05_trigger_tabel_d.sql` | 31 trigger tabel D (audit, riwayat tiket, notifikasi, validasi presensi) | ✅ |
-| `06_trigger_b2_register.sql` | 3 trigger D3 pada `b2_register` (sinkron akun baru → pegawai D3) | **butuh izin MID** |
-| `07_view_sertifikat_d3.sql` | view `view_employee_certifications` yang dibaca D1 (Gap Analysis & cek sertifikasi posisi). Jalankan bila D1 menampilkan *Sertifikat karyawan dari D3 tidak dapat dibaca*. | bila perlu |
+| `05_trigger_tabel_d.sql` | 31 trigger tabel HRMS (audit, riwayat tiket, notifikasi, validasi presensi) | ✅ |
+| `06_trigger_b2_register.sql` | 3 trigger pada `b2_register` (sinkron akun baru → data pegawai HRMS) | **butuh izin MID** |
+| `07_view_sertifikat_d3.sql` | view `view_employee_certifications` yang dibaca Manajemen Posisi (Gap Analysis & cek sertifikasi posisi). Jalankan bila muncul pesan *Sertifikat karyawan dari D3 tidak dapat dibaca*. | bila perlu |
 | `00_BATALKAN_01_02_03_05.sql` | membatalkan 01, 02, 03, 05 (kembali ke kondisi awal Aiven) | darurat |
 
 Jalankan berurutan dari terminal (setiap file satu transaksi, gagal = dibatalkan):
@@ -356,10 +352,10 @@ done
 ```
 
 - `06_relasi_ke_b2_register.sql` dan `07_trigger_di_b2_register.sql` **opsional** (menyentuh `b2_register` milik MID). Tanpa keduanya aplikasi tetap jalan karena relasi ditangani di [`lib/db/schema.ts`](lib/db/schema.ts).
-- **Jangan jalankan `90_ditunda_auth.sql`.** File itu butuh `auth.uid()`/`auth.users` Supabase. Isinya dipakai sebagai sumber generator aturan D3 (lihat 8.5).
+- **Jangan jalankan `90_ditunda_auth.sql`.** File itu butuh `auth.uid()`/`auth.users` Supabase. Isinya dipakai sebagai sumber generator aturan baris HRMS (lihat 8.5).
 - `supabase/migrations*` adalah **riwayat** migrasi Supabase lama. Skrip awalnya butuh `auth.users`, jadi tidak untuk PostgreSQL biasa.
-- `12_d4_tables.sql` dan `13_d4_rules_views.sql` butuh tabel bersama `b2_register`, `d1_job_positions`, `d1_kpi_definitions`, `d3_positions`, `d3_d1_position_mappings`. Detail D4: [`docs/d4/README.md`](docs/d4/README.md) dan [`docs/d4/MIGRATION-RUNBOOK-D4.md`](docs/d4/MIGRATION-RUNBOOK-D4.md).
-- Folder ini hanya berisi skema HRMS. Tabel MID, CRM, dan CCR (`a*_`, `b*_`, `c*_`) dibuat oleh repository asli masing-masing squad dan sudah ada di database Aiven tim.
+- `12_d4_tables.sql` dan `13_d4_rules_views.sql` (Performance & Training) butuh tabel bersama `b2_register`, `d1_job_positions`, `d1_kpi_definitions`, `d3_positions`, `d3_d1_position_mappings`. Detail: [`docs/d4/README.md`](docs/d4/README.md) dan [`docs/d4/MIGRATION-RUNBOOK-D4.md`](docs/d4/MIGRATION-RUNBOOK-D4.md).
+- Folder ini hanya berisi skema HRMS. Tabel MID, CRM, dan CCR (`a*_`, `b*_`, `c*_`) dibuat oleh repository asli masing-masing sistem dan sudah ada di database Aiven tim.
 
 ### 8.4 Prisma
 
@@ -367,7 +363,7 @@ Ada **dua skema Prisma** yang di-generate sekaligus oleh `npm run generate:prism
 
 | Skema | Output | Isi |
 | --- | --- | --- |
-| [`prisma/schema.prisma`](prisma/schema.prisma) | `lib/generated/prisma` | HRMS D1–D4, `b2_register`, tabel CRM (`a1_`–`a3_`, `job_verifications`, `job_history`), 68 model + 3 enum |
+| [`prisma/schema.prisma`](prisma/schema.prisma) | `lib/generated/prisma` | Tabel HRMS, `b2_register`, tabel CRM (`a1_`–`a3_`, `job_verifications`, `job_history`), 68 model + 3 enum |
 | [`modules/ccr/prisma/schema.prisma`](modules/ccr/prisma/schema.prisma) | `modules/ccr/generated/prisma` | Tabel CCR (`c1_`, `c2_`), MID (`b1_`, `b3_`), dan referensi bersama yang dipakai CCR, 84 model |
 
 ```bash
@@ -378,22 +374,22 @@ npx prisma studio           # melihat isi tabel (skema HRMS)
 
 `prisma.config.ts` membaca `DATABASE_URL` dari environment atau `.env.local`. Di aplikasi, Prisma Client memakai pool `pg` bersama, jadi otomatis ikut pengaturan SSL Aiven. **Jangan** menjalankan `prisma db push` ke database tim: skema Prisma di sini hanya cermin tabel yang sudah ada.
 
-### 8.5 Aturan baris D3 (`generate:d3-rules`)
+### 8.5 Aturan baris HRMS (`generate:d3-rules`)
 
-Aturan akses baris D3 (HR semua, Manager diri + bawahan, Employee diri sendiri) aslinya berupa RLS Supabase. Generator [`scripts/generate-d3-rules.mjs`](scripts/generate-d3-rules.mjs) mengubah `database/schema/90_ditunda_auth.sql` menjadi [`lib/db/ported-functions.ts`](lib/db/ported-functions.ts) (fungsi sementara `pg_temp` + aturan per tabel yang ditegakkan `/api/db`). Jalankan ulang bila aturan D3 berubah:
+Aturan akses baris Manajemen Karyawan (HR semua, Manager diri + bawahan, Employee diri sendiri) aslinya berupa RLS Supabase. Generator [`scripts/generate-d3-rules.mjs`](scripts/generate-d3-rules.mjs) mengubah `database/schema/90_ditunda_auth.sql` menjadi [`lib/db/ported-functions.ts`](lib/db/ported-functions.ts) (fungsi sementara `pg_temp` + aturan per tabel yang ditegakkan `/api/db`). Jalankan ulang bila aturan ini berubah:
 
 ```bash
 npm run generate:d3-rules
 ```
 
-Aturan D4 ada di [`lib/db/d4-rules.ts`](lib/db/d4-rules.ts) (ditulis tangan).
+Aturan baris Performance & Training ada di [`lib/db/d4-rules.ts`](lib/db/d4-rules.ts) (ditulis tangan).
 
 ### 8.6 Data dummy (seeder)
 
 | Script | Isi | Hapus |
 | --- | --- | --- |
 | [`scripts/seed-d1-dummy.sql`](scripts/seed-d1-dummy.sql) | 10 pegawai dummy (`DUMMY-001`…`010`) × KPI aktif posisinya × 3 bulan terakhir, di tabel khusus `d1_kpi_scores_dummy`. Tampil hanya saat tombol **Show dummy data** di Gap Analysis dinyalakan. Aman dijalankan ulang. | [`scripts/unseed-d1-dummy.sql`](scripts/unseed-d1-dummy.sql) |
-| [`scripts/seed-d3-profile-demo.sql`](scripts/seed-d3-profile-demo.sql) | Data demo profil pegawai D3 (sertifikat, presensi, reward) untuk `HCC-HR-MGR-003`. | Tidak ada |
+| [`scripts/seed-d3-profile-demo.sql`](scripts/seed-d3-profile-demo.sql) | Data demo profil pegawai (sertifikat, presensi, reward) untuk `HCC-HR-MGR-003`. | Tidak ada |
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/seed-d1-dummy.sql
@@ -415,7 +411,7 @@ Modul yang boleh dibuka dihitung dari **kode jabatan** (`d3_positions.code`) dan
 | Departemen IT | Tidak ada (login ditolak, SMKI aplikasi terpisah) |
 | Sales Executive (`COM-SLS`), Manager of Customer Success (`COM-CS-MGR`) | Commercial, Customer Success |
 | Field Agent (`COM-FA`) | Commercial |
-| Departemen HCC (Human Capital & Culture) | Human Resources (HRMS D1–D4) |
+| Departemen HCC (Human Capital & Culture) | Human Resources (HRMS) |
 | Departemen FAT | Finance (CCR) |
 | Departemen COM lainnya | Commercial, Customer Success |
 
@@ -425,20 +421,20 @@ Membuka modul yang bukan haknya diarahkan ke `/?akses=modul`, sedangkan API-nya 
 
 Role dasar HRMS diambil dari **`b2_register.app_role`** (`HR`, `MANAGER`, `EMPLOYEE`). Aturan pusat: [`lib/access-rules.ts`](lib/access-rules.ts), ditegakkan di proxy (halaman & API) dan sidebar.
 
-| Modul | Siapa yang bisa membuka | Aturan di dalam modul |
+| Fitur | Siapa yang bisa membuka | Aturan di dalam fitur |
 | --- | --- | --- |
-| **D1** | HR & Manager | Manager: tambah, ubah, hapus (soft delete), pulihkan. HR: tambah & ubah. Lainnya baca saja ([`utils/d1AccessRules.ts`](utils/d1AccessRules.ts)). |
-| **D2** | HR & Manager (portal `/jobs` & `/registration-form` publik) | **HR Manager** (jabatan `HCC-HR-MGR`) satu-satunya yang memutuskan Lolos/Tolak Fit & Proper. Staf HR/Manager lain = HR Recruiter ([`lib/d2-roles.ts`](lib/d2-roles.ts)). |
-| **D3** | Semua pegawai HCC, kecuali **Presensi & Produktivitas** (hanya HR & Manager) | Isi dibatasi per baris: HR melihat semua, Manager diri + bawahan, Employee hanya dirinya. |
-| **D4** | Semua pegawai HCC | Role D4 dari **jabatan**: `DIR-*` = Management (baca saja, tanpa Daily KPI), HR Manager & staf HR (`HCC-*`) = HR, `*-MGR` lainnya = Manager, dan sisanya Employee (hanya data sendiri). **Hanya HR yang dapat memfinalisasi Daily KPI.** |
+| **Manajemen Posisi & Kompetensi** | HR & Manager | Manager: tambah, ubah, hapus (soft delete), pulihkan. HR: tambah & ubah. Lainnya baca saja ([`utils/d1AccessRules.ts`](utils/d1AccessRules.ts)). |
+| **Recruitment** | HR & Manager (portal `/jobs` & `/registration-form` publik) | **HR Manager** (jabatan `HCC-HR-MGR`) satu-satunya yang memutuskan Lolos/Tolak Fit & Proper. Staf HR/Manager lain = HR Recruiter ([`lib/d2-roles.ts`](lib/d2-roles.ts)). |
+| **Manajemen Karyawan** | Semua pegawai HCC, kecuali **Presensi & Produktivitas** (hanya HR & Manager) | Isi dibatasi per baris: HR melihat semua, Manager diri + bawahan, Employee hanya dirinya. |
+| **Performance & Training** | Semua pegawai HCC | Role dari **jabatan**: `DIR-*` = Management (baca saja, tanpa Daily KPI), HR Manager & staf HR (`HCC-*`) = HR, `*-MGR` lainnya = Manager, dan sisanya Employee (hanya data sendiri). **Hanya HR yang dapat memfinalisasi Daily KPI.** |
 
 ### 9.3 Hak akses di dalam MID, CRM, dan CCR
 
-| Modul | Aturan |
+| Sistem | Aturan |
 | --- | --- |
 | **MID** | Semua halaman untuk akun bermodul MID (Direktur). |
 | **CRM** | Role CRM dari jabatan: Direktur & Manager of Customer Success → `manager_customer_success` (melihat semua tim), Sales Executive → `sales_executive`, Field Agent → `field_agent`. Daftar resmi di [`modules/crm/lib/auth/crm-role-map.ts`](modules/crm/lib/auth/crm-role-map.ts) menang bila data HR berbeda. Halaman yang tidak terdaftar di `route-access.ts` ditolak. |
-| **CCR** | **C1** (Sales Overview, Upload, Customer Analytics, Overdue): `b2_register.resolved_role` = `MANAGEMENT` (Direktur otomatis MANAGEMENT). `STAFF` bisa unggah dokumen & mencatat follow-up sesuai penugasan. **C2** (Cost & Tax): jabatan FAT di [`modules/ccr/lib/c2/roles.ts`](modules/ccr/lib/c2/roles.ts). Validasi/kunci periode hanya Manager of Accounting, Tax Manager, dan Direktur FAT. |
+| **CCR** | **Customer Credit Risk** (Sales Overview, Upload, Customer Analytics, Overdue): `b2_register.resolved_role` = `MANAGEMENT` (Direktur otomatis MANAGEMENT). `STAFF` bisa unggah dokumen & mencatat follow-up sesuai penugasan. **Cost & Tax**: jabatan FAT di [`modules/ccr/lib/c2/roles.ts`](modules/ccr/lib/c2/roles.ts). Validasi/kunci periode hanya Manager of Accounting, Tax Manager, dan Direktur FAT. |
 
 Contoh mengubah role HRMS (tabel bersama MID, konfirmasi dulu ke pemiliknya):
 
@@ -462,9 +458,9 @@ Setelah itu logout lalu login lagi.
 | `npm run generate:prisma` | Generate kedua Prisma Client (HRMS & CCR) |
 | `npm run generate:d1-prisma` | Generate Prisma Client HRMS saja |
 | `npm run generate:d3-rules` | Bangun ulang `lib/db/ported-functions.ts` (lihat 8.5) |
-| `npm run test:d4:migration` | Uji migrasi D4 dua kali di PostgreSQL sementara (butuh `initdb`, `pg_ctl`, `psql` di `PATH`, tidak memakai `DATABASE_URL`). Sukses jika mencetak `PASS repeated migrations preserve records, catalog and totals`. |
-| `npm run test:rls:d3` | Uji pgTAP aturan profil D3 di container Docker sementara |
-| `npm run test:session-idle` | Uji pgTAP logout otomatis D3 di container Docker sementara |
+| `npm run test:d4:migration` | Uji migrasi Performance & Training dua kali di PostgreSQL sementara (butuh `initdb`, `pg_ctl`, `psql` di `PATH`, tidak memakai `DATABASE_URL`). Sukses jika mencetak `PASS repeated migrations preserve records, catalog and totals`. |
+| `npm run test:rls:d3` | Uji pgTAP aturan profil pegawai di container Docker sementara |
+| `npm run test:session-idle` | Uji pgTAP logout otomatis di container Docker sementara |
 
 Sebelum push, jalankan urutan yang sama dengan CI:
 
@@ -472,7 +468,7 @@ Sebelum push, jalankan urutan yang sama dengan CI:
 npm run lint && npm run typecheck && npm run build
 ```
 
-Untuk D4 (workflow kedua): `npx eslint 'app/(d4)' app/api/d4 modules/d4 lib/db/d4-rules.ts scripts/d4 --max-warnings 0`.
+Untuk Performance & Training (workflow kedua): `npx eslint 'app/(d4)' app/api/d4 modules/d4 lib/db/d4-rules.ts scripts/d4 --max-warnings 0`.
 
 ---
 
@@ -480,7 +476,7 @@ Untuk D4 (workflow kedua): `npx eslint 'app/(d4)' app/api/d4 modules/d4 lib/db/d
 
 | Endpoint | Autentikasi | Isi |
 | --- | --- | --- |
-| `GET /api/v1/integrations/mid/metrics` | `Authorization: Bearer <MID_INTEGRATION_API_KEY>` atau header `x-api-key` | Metrik rekrutmen D2 untuk MID |
+| `GET /api/v1/integrations/mid/metrics` | `Authorization: Bearer <MID_INTEGRATION_API_KEY>` atau header `x-api-key` | Metrik Recruitment HRMS untuk MID |
 | `GET /api/ccr/v1/mid/escalations`, `…/sales-overview/macro`, `…/sales-overview/trend`, `…/finance-overview`, `…/overdue-invoices` | sesi login akun Finance | Data CCR untuk MID (alias `/api/ccr/v1/integrations/mid/*`) |
 | `GET /api/mid/dashboard`, `/api/mid/issue-board` | sesi login akun MID | Data halaman dashboard MID |
 | `POST /api/activity`, `/api/login-log` | sesi login | Log aktivitas (`b1_activity`) dan log login (`b3_log_login`) yang dibaca SMKI |
@@ -492,7 +488,7 @@ Untuk D4 (workflow kedua): `npx eslint 'app/(d4)' app/api/d4 modules/d4 lib/db/d
 | Workflow | Kapan jalan | Langkah |
 | --- | --- | --- |
 | [`ci.yml`](.github/workflows/ci.yml) (job `validate`) | push & pull request ke `development`, `staging`, `main` | `npm ci` → `npm run lint` → `npm run typecheck` → `npm run build` (Node 20) |
-| [`d4-migration.yml`](.github/workflows/d4-migration.yml) | pull request ke `main` yang menyentuh file D4 | lint D4 `--max-warnings 0` → typecheck → `npm run test:d4:migration` (Node 22) |
+| [`d4-migration.yml`](.github/workflows/d4-migration.yml) | pull request ke `main` yang menyentuh file Performance & Training | lint `--max-warnings 0` → typecheck → `npm run test:d4:migration` (Node 22) |
 
 Lint gagal = typecheck dan build tidak dijalankan. Peringatan (*warning*) tidak menggagalkan `ci.yml`.
 
@@ -512,8 +508,8 @@ Lint gagal = typecheck dan build tidak dijalankan. Peringatan (*warning*) tidak 
 
 **Keterbatasan di Vercel (serverless).** Aplikasi tetap jalan, tetapi:
 
-- **Upload lewat `/api/db/storage`** (lampiran tiket & sampel wajah D3, dokumen CRM) disimpan di disk lokal (`STORAGE_DIR`). Di Vercel disk tidak permanen (hanya `/tmp`), jadi file bisa hilang. Upload D2 dan CCR aman bila S3/RustFS diisi.
-- **Email laporan otomatis D1** memakai timer di server ([`utils/d1ReportMailer.ts`](utils/d1ReportMailer.ts), `setInterval` tiap menit) yang tidak berjalan andal di serverless.
+- **Upload lewat `/api/db/storage`** (lampiran tiket & sampel wajah HRMS, dokumen CRM) disimpan di disk lokal (`STORAGE_DIR`). Di Vercel disk tidak permanen (hanya `/tmp`), jadi file bisa hilang. Upload Recruitment dan CCR aman bila S3/RustFS diisi.
+- **Email laporan otomatis Manajemen Posisi** memakai timer di server ([`utils/d1ReportMailer.ts`](utils/d1ReportMailer.ts), `setInterval` tiap menit) yang tidak berjalan andal di serverless.
 - **Batas koneksi Aiven** paket gratis 20 untuk semua server sekaligus (Vercel, laptop, server lain). Di Vercel pool dibatasi 3 koneksi per instance, koneksi menganggur ditutup setelah 5 detik, dan transaksi tertinggal diputus setelah 30 detik (lihat `lib/db/pool.ts`). Bila masih penuh, isi `DB_POOL_MAX=2`.
 
 Untuk ketiganya, server sendiri (bagian 14) adalah pilihan paling aman.
@@ -550,7 +546,7 @@ server {
     listen [::]:80;
     server_name hrms.domain-anda.com;
 
-    # Upload CV pelamar D2, lampiran tiket & foto biometrik D3, dokumen CCR & CRM
+    # Upload CV pelamar, lampiran tiket & foto biometrik, dokumen CCR & CRM
     client_max_body_size 20M;
 
     gzip on;
@@ -587,7 +583,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ### 14.3 HTTPS (wajib untuk presensi wajah & kamera Field Agent)
 
-Browser hanya mengizinkan **kamera** dan **lokasi** (presensi biometrik D3, foto Field Agent CRM) di HTTPS:
+Browser hanya mengizinkan **kamera** dan **lokasi** (presensi biometrik HRMS, foto Field Agent CRM) di HTTPS:
 
 ```bash
 sudo apt install certbot python3-certbot-nginx -y
@@ -610,16 +606,16 @@ pm2 restart andima-hrms
 
 Repo tim: `https://github.com/PISD-X-ANDIMA/Andima-HRMS.git` (di lokal biasanya remote `andima`, sedangkan salinan pribadi bisa di remote `origin`).
 
-1. **Buat branch per tiket** dengan format `grup-nomor-fitur`, contoh `D4-001-login` (aturan tim di [`peraturan.txt`](peraturan.txt)).
+1. **Buat branch per tiket** dengan format `sistem-nomor-fitur`, contoh `HRMS-001-login` (aturan tim di [`peraturan.txt`](peraturan.txt)).
 2. Sebelum push: `npm run lint && npm run typecheck && npm run build`.
 3. Push branch, lalu buat **Pull Request** ke `main` (template di [`.github/pull_request_template.md`](.github/pull_request_template.md)).
 
 ```bash
-git switch -c D1-002-nama-fitur
+git switch -c HRMS-002-nama-fitur
 git add -A
 git commit -m "Pesan singkat perubahan"
 git fetch andima && git merge andima/main
-git push -u andima D1-002-nama-fitur
+git push -u andima HRMS-002-nama-fitur
 ```
 
 Jangan `git push --force` ke `main` (menghapus commit anggota lain). Jangan commit `.env.local`, `ca.pem`, atau file data (`database/aiven/03_*`, `04_*`) karena semuanya sudah ada di `.gitignore`.
@@ -636,9 +632,9 @@ Jangan `git push --force` ke `main` (menghapus commit anggota lain). Jangan comm
 | Diarahkan ke `/login?reason=akses` | Akun tidak punya modul di web ini (mis. akun IT, karena SMKI aplikasi terpisah) atau jabatan/departemennya kosong di `b2_register`. |
 | Diarahkan ke `/?akses=modul` | Membuka modul yang bukan hak akun (mis. akun Finance membuka HRMS). Lihat [9.1](#91-modul-per-akun-landing-page). |
 | Diarahkan ke `/login?reason=idle` | Sesi HRMS berakhir karena tidak aktif 30 menit. Login ulang. |
-| `Work location is not configured for automatic logout` / `reason=location` | Data pegawai D3 akun HRMS itu belum punya lokasi kerja. Isi lokasi kerja di profil pegawai (D3) atau tabel `d3_employee.work_location`. |
+| `Work location is not configured for automatic logout` / `reason=location` | Data pegawai akun HRMS itu belum punya lokasi kerja. Isi lokasi kerja di profil pegawai atau tabel `d3_employee.work_location`. |
 | `/?akses=ditolak` ("That page is only available to HR or Managers") | Akun bukan HR/Manager di `b2_register.app_role`. Jika akunnya HR, cek apakah database sedang penuh/tidak terhubung (lihat baris di bawah) dan login ulang setelah role diubah. |
-| D1: *Sertifikat karyawan dari D3 tidak dapat dibaca* | View `view_employee_certifications` belum ada. Jalankan `database/aiven/07_view_sertifikat_d3.sql`. |
+| *Sertifikat karyawan dari D3 tidak dapat dibaca* di Manajemen Posisi | View `view_employee_certifications` belum ada. Jalankan `database/aiven/07_view_sertifikat_d3.sql`. |
 | `too many connections` / `remaining connection slots are reserved for roles with the SUPERUSER attribute` | Slot koneksi Aiven (paket gratis 20) habis, biasanya oleh instance Vercel. Deploy ulang (instance lama dimatikan), matikan dev server yang tidak dipakai, atau turunkan `DB_POOL_MAX`. Saat database penuh, proxy memakai data dari token login sehingga akun tidak salah ditolak, tetapi data halaman tetap gagal dimuat sampai slot tersedia. |
 | SQL editor Aiven: *Maximum 10 queries allowed* | Pakai file di `database/aiven/editor-aiven/`, atau jalankan lewat `psql`. |
 | Dev server error `TurbopackInternalError … TaskId no longer exists` / build `Failed to open database … Invalid argument` | Cache `.next` rusak (sering terjadi di partisi NTFS). Hentikan server, pindahkan/hapus folder `.next`, jalankan ulang. Jangka panjang: pindahkan proyek ke partisi Linux. |
@@ -649,7 +645,7 @@ Jangan `git push --force` ke `main` (menghapus commit anggota lain). Jangan comm
 
 ## 17. Referensi Dokumentasi Tambahan
 
-- [`docs/d4/README.md`](docs/d4/README.md): ringkasan modul D4, lalu dokumen pendukung di folder yang sama: alur penggunaan, kontrak API, test plan, akun uji, dan runbook migrasi.
-- [`modules/d4/*/README.md`](modules/d4): catatan domain D4 per fitur (competency, development, kpi, performance, training).
-- [`RELEASE_NOTES.md`](RELEASE_NOTES.md): catatan rilis D3.
+- [`docs/d4/README.md`](docs/d4/README.md): ringkasan fitur Performance & Training, lalu dokumen pendukung di folder yang sama: alur penggunaan, kontrak API, test plan, akun uji, dan runbook migrasi.
+- [`modules/d4/*/README.md`](modules/d4): catatan domain Performance & Training per fitur (competency, development, kpi, performance, training).
+- [`RELEASE_NOTES.md`](RELEASE_NOTES.md): catatan rilis Manajemen Karyawan.
 - [`.env.example`](.env.example): template environment variable.
