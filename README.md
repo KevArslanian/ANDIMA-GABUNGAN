@@ -50,7 +50,7 @@ Repository ini menggabungkan empat sistem angkatan menjadi **satu aplikasi Next.
 | **MID** | Management Information Dashboard | Andima-MID | `/mid/dashboard` |
 | **Commercial** & **Customer Success** | CRM (Customer Relationship Management) | Andima-CRM | `/crm` (diarahkan ke beranda sesuai role CRM) |
 | **Human Resources** | HRMS (Human Resource Management System) | Andima-HRMS | HR → `/face-biometric-attendance`, lainnya → `/employees` |
-| **Finance** | CCR (Customer Credit Risk, Cost & Tax) | Andima-POS / Andima-CCR | Hanya manager FAT (`*-MGR`) dan Director of Finance (`DIR-FAT`). Akun `MANAGEMENT` di `b2_register` → `/ccr/sales-overview` (Customer Credit Risk), manager FAT lainnya → `/ccr/dashboard` (Cost & Tax) |
+| **Finance** | CCR (Customer Credit Risk, Cost & Tax) | Andima-POS / Andima-CCR | Hanya manager FAT (`*-MGR`) dan Director of Finance (`DIR-FAT`). Semua masuk ke `/ccr/sales-overview` (Customer Credit Risk) |
 
 Alur pengguna: **`/login` → landing page (`/`) → kartu modul yang boleh dibuka** (lihat [bagian 9](#9-login-modul--hak-akses)). SMKI sudah dipisah menjadi aplikasi sendiri, jadi akun departemen IT tidak punya modul di web ini dan login-nya ditolak.
 
@@ -101,8 +101,9 @@ API CRM ada di `/api/crm/*` (customer, meeting, record conversation, tugas Field
 | | `/ccr/uploaded-documents` | Unggah & validasi *Company Sales Report* / *Outstanding Report* (`.xlsx`, `.xls`, `.pdf`) |
 | | `/ccr/customer-analytics` | Analitik per pelanggan, faktur, tren & catatan pembayaran |
 | | `/ccr/overdue-alert` | Pemantauan faktur jatuh tempo, log tindak lanjut, eskalasi ke MID |
-| **Cost & Tax** | `/ccr/dashboard`, `/ccr/data-upload`, `/ccr/evidence`, `/ccr/validation`, `/ccr/export-report` | Unggah data biaya, bukti dokumen, validasi & penguncian periode, laporan |
-| Bersama | `/ccr/tax-tracing` | Tax Component Tracing |
+| | `/ccr/tax-tracing` | Tax Component Tracing |
+
+Halaman sisa Cost & Tax dari CCR lama (`/ccr/dashboard`, `/ccr/data-upload`, `/ccr/evidence`, `/ccr/validation`, `/ccr/export-report`) tidak dipakai di web gabungan. Filenya masih ada, tetapi [`next.config.ts`](next.config.ts) mengalihkan setiap akses ke `/ccr/sales-overview` di server, jadi halaman itu tidak pernah tampil. API `/api/ccr/v1/cost-tax/*` tetap dipakai oleh Tax Component Tracing.
 
 **Lonceng notifikasi.** Lonceng di navbar Customer Credit Risk menampilkan tiga jenis notifikasi yang dihitung langsung dari data CCR setiap kali diminta, tanpa tabel baru:
 
@@ -112,7 +113,7 @@ API CRM ada di `/api/crm/*` (customer, meeting, record conversation, tugas Field
 | Janji bayar | Log tindak lanjut terbaru per faktur yang punya tanggal janji bayar | Hari jatuh tempo janji, lalu "terlewat" bila faktur belum lunas setelah tanggal itu |
 | Pembayaran tercatat | `c1_payment_transaction` | Selama 7 hari setelah pembayaran dicatat |
 
-Daftar diambil dari `GET /api/ccr/v1/notifications` (paling banyak 20 item, terbaru di atas), dimuat ulang tiap 5 menit dan saat tab kembali aktif. Status "sudah dibaca" disimpan di `localStorage` browser per akun, jadi tidak ikut pindah ke browser atau perangkat lain. Semua halaman CCR, termasuk Cost & Tax, memakai satu sidebar dan satu header CCR yang sama, jadi lonceng ini tampil di setiap halaman CCR.
+Daftar diambil dari `GET /api/ccr/v1/notifications` (paling banyak 20 item, terbaru di atas), dimuat ulang tiap 5 menit dan saat tab kembali aktif. Status "sudah dibaca" disimpan di `localStorage` browser per akun, jadi tidak ikut pindah ke browser atau perangkat lain. Semua halaman CCR memakai satu sidebar dan satu header CCR yang sama, jadi lonceng ini tampil di setiap halaman CCR.
 
 API CCR ada di `/api/ccr/*`. File unggahan CCR disimpan di object storage S3-compatible (RustFS atau S3 lain, lihat [bagian 7](#7-environment-variables)).
 
@@ -446,7 +447,7 @@ Role dasar HRMS diambil dari **`b2_register.app_role`** (`HR`, `MANAGER`, `EMPLO
 | --- | --- |
 | **MID** | Semua halaman untuk akun bermodul MID (Direktur). |
 | **CRM** | Role CRM dari jabatan: Direktur & Manager of Customer Success → `manager_customer_success` (melihat semua tim), Sales Executive → `sales_executive`, Field Agent → `field_agent`. Daftar resmi di [`modules/crm/lib/auth/crm-role-map.ts`](modules/crm/lib/auth/crm-role-map.ts) menang bila data HR berbeda. Halaman yang tidak terdaftar di `route-access.ts` ditolak. |
-| **CCR** | Hanya manager FAT (`*-MGR`) dan Director of Finance (`DIR-FAT`) yang bisa membuka CCR. Keduanya dianggap `MANAGEMENT` di dalam CCR ([`lib/landing-modules.ts`](lib/landing-modules.ts) `isCcrManagerPosition`, dipakai di landing page, layout `/ccr`, proxy `/api/ccr/*`, dan [`modules/ccr/lib/server/authorization.ts`](modules/ccr/lib/server/authorization.ts)). Staf FAT dan direktur lain ditolak. **Cost & Tax**: jabatan FAT di [`modules/ccr/lib/c2/roles.ts`](modules/ccr/lib/c2/roles.ts). Validasi/kunci periode hanya Manager of Accounting, Tax Manager, dan Direktur FAT. |
+| **CCR** | Hanya manager FAT (`*-MGR`) dan Director of Finance (`DIR-FAT`) yang bisa membuka CCR. Keduanya dianggap `MANAGEMENT` di dalam CCR ([`lib/landing-modules.ts`](lib/landing-modules.ts) `isCcrManagerPosition`, dipakai di landing page, layout `/ccr`, proxy `/api/ccr/*`, dan [`modules/ccr/lib/server/authorization.ts`](modules/ccr/lib/server/authorization.ts)). Staf FAT dan direktur lain ditolak. Halaman sisa Cost & Tax dialihkan ke Sales Overview ([`next.config.ts`](next.config.ts)). |
 
 Contoh mengubah role HRMS (tabel bersama MID, konfirmasi dulu ke pemiliknya):
 

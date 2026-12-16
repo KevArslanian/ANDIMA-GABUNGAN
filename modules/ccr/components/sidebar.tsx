@@ -18,14 +18,6 @@ type SidebarProps = {
   isSigningOut?: boolean;
 };
 
-const COST_TAX_LINKS = [
-  { href: "/ccr/dashboard", key: "nav.costTaxDashboard", fallback: "Dashboard" },
-  { href: "/ccr/data-upload", key: "nav.costTaxDataUpload", fallback: "Data Upload" },
-  { href: "/ccr/evidence", key: "nav.costTaxEvidence", fallback: "Evidence" },
-  { href: "/ccr/validation", key: "nav.costTaxValidation", fallback: "Validation" },
-  { href: "/ccr/export-report", key: "nav.costTaxReport", fallback: "Report" },
-];
-
 function CcrNavLink({
   label,
   href,
@@ -237,19 +229,6 @@ export default function Sidebar({
                     href="/ccr/tax-tracing"
                     onNavigate={closeMobileSidebar}
                   />
-
-                  {/* Halaman Cost & Tax: dulu punya sidebar sendiri (c2-sidebar), sekarang satu sidebar CCR. */}
-                  <p className="px-3.5 pt-3 pb-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/50">
-                    {t("nav.costTax", "Cost & Tax")}
-                  </p>
-                  {COST_TAX_LINKS.map((link) => (
-                    <CcrNavLink
-                      key={link.href}
-                      label={t(link.key, link.fallback)}
-                      href={link.href}
-                      onNavigate={closeMobileSidebar}
-                    />
-                  ))}
                 </div>
               </div>
             </div>

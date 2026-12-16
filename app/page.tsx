@@ -6,7 +6,6 @@ import { createClient } from "@/utils/supabase/server";
 import { cookies } from "next/headers";
 import { LANGUAGE_COOKIE, normalizeAppLanguage } from "@/lib/language";
 import { getLandingModules } from "@/lib/landing-modules";
-import { isFatRole } from "@/modules/ccr/lib/c2/roles";
 import { positionLabel } from "@/lib/position-label";
 
 export const metadata: Metadata = {
@@ -34,10 +33,8 @@ export default async function RootPage({ searchParams }: { searchParams: Promise
     departmentCode: account?.d3_departments?.code ?? null,
   });
 
-  // Card Finance (CCR): MANAGEMENT -> C1 Sales Overview; jabatan FAT lain -> C2 Dashboard (aturan CCR asli).
-  const financeHref = String(account?.resolved_role ?? "").toUpperCase() === "MANAGEMENT"
-    ? "/ccr/sales-overview"
-    : isFatRole(account?.d3_positions?.title?.trim() ?? "") ? "/ccr/dashboard" : "/ccr/sales-overview";
+  // Card Finance (CCR): selalu ke Sales Overview. Halaman Cost & Tax (C2) tidak dipakai lagi (next.config.ts).
+  const financeHref = "/ccr/sales-overview";
   const role = (account?.app_role as string | null) ?? null;
   const userName = account?.full_name?.trim() || user.email?.split("@")[0] || "Pengguna";
   // Tujuan awal modul HR sama seperti aturan login D3 sebelumnya.
