@@ -50,7 +50,7 @@ Repository ini menggabungkan empat sistem angkatan menjadi **satu aplikasi Next.
 | **MID** | Management Information Dashboard | Andima-MID | `/mid/dashboard` |
 | **Commercial** & **Customer Success** | CRM (Customer Relationship Management) | Andima-CRM | `/crm` (diarahkan ke beranda sesuai role CRM) |
 | **Human Resources** | HRMS (Human Resource Management System) | Andima-HRMS | HR → `/face-biometric-attendance`, lainnya → `/employees` |
-| **Finance** | CCR (Customer Credit Risk, Cost & Tax) | Andima-POS / Andima-CCR | Jabatan FAT → `/ccr/dashboard` (Cost & Tax), lainnya → `/ccr/sales-overview` (Customer Credit Risk) |
+| **Finance** | CCR (Customer Credit Risk, Cost & Tax) | Andima-POS / Andima-CCR | Hanya manager FAT (`*-MGR`) dan Director of Finance (`DIR-FAT`). Akun `MANAGEMENT` di `b2_register` → `/ccr/sales-overview` (Customer Credit Risk), manager FAT lainnya → `/ccr/dashboard` (Cost & Tax) |
 
 Alur pengguna: **`/login` → landing page (`/`) → kartu modul yang boleh dibuka** (lihat [bagian 9](#9-login-modul--hak-akses)). SMKI sudah dipisah menjadi aplikasi sendiri, jadi akun departemen IT tidak punya modul di web ini dan login-nya ditolak.
 
@@ -103,6 +103,16 @@ API CRM ada di `/api/crm/*` (customer, meeting, record conversation, tugas Field
 | | `/ccr/overdue-alert` | Pemantauan faktur jatuh tempo, log tindak lanjut, eskalasi ke MID |
 | **Cost & Tax** | `/ccr/dashboard`, `/ccr/data-upload`, `/ccr/evidence`, `/ccr/validation`, `/ccr/export-report` | Unggah data biaya, bukti dokumen, validasi & penguncian periode, laporan |
 | Bersama | `/ccr/tax-tracing` | Tax Component Tracing |
+
+**Lonceng notifikasi.** Lonceng di navbar Customer Credit Risk menampilkan tiga jenis notifikasi yang dihitung langsung dari data CCR setiap kali diminta, tanpa tabel baru:
+
+| Notifikasi | Sumber data | Kapan muncul |
+| --- | --- | --- |
+| Faktur terlambat | Faktur outstanding (Overdue Alert) | Saat faktur mulai terlambat, lalu sekali lagi ketika melewati 30 hari dan 60 hari |
+| Janji bayar | Log tindak lanjut terbaru per faktur yang punya tanggal janji bayar | Hari jatuh tempo janji, lalu "terlewat" bila faktur belum lunas setelah tanggal itu |
+| Pembayaran tercatat | `c1_payment_transaction` | Selama 7 hari setelah pembayaran dicatat |
+
+Daftar diambil dari `GET /api/ccr/v1/notifications` (paling banyak 20 item, terbaru di atas), dimuat ulang tiap 5 menit dan saat tab kembali aktif. Status "sudah dibaca" disimpan di `localStorage` browser per akun, jadi tidak ikut pindah ke browser atau perangkat lain. Semua halaman CCR, termasuk Cost & Tax, memakai satu sidebar dan satu header CCR yang sama, jadi lonceng ini tampil di setiap halaman CCR.
 
 API CCR ada di `/api/ccr/*`. File unggahan CCR disimpan di object storage S3-compatible (RustFS atau S3 lain, lihat [bagian 7](#7-environment-variables)).
 
@@ -407,12 +417,14 @@ Modul yang boleh dibuka dihitung dari **kode jabatan** (`d3_positions.code`) dan
 
 | Akun | Modul |
 | --- | --- |
-| Direktur (`DIR-*`) | MID, Commercial, Customer Success, Finance |
+| Director of Finance (`DIR-FAT`) | MID, Commercial, Customer Success, Finance |
+| Direktur lain (`DIR-*`) | MID, Commercial, Customer Success |
 | Departemen IT | Tidak ada (login ditolak, SMKI aplikasi terpisah) |
 | Sales Executive (`COM-SLS`), Manager of Customer Success (`COM-CS-MGR`) | Commercial, Customer Success |
 | Field Agent (`COM-FA`) | Commercial |
 | Departemen HCC (Human Capital & Culture) | Human Resources (HRMS) |
-| Departemen FAT | Finance (CCR) |
+| Manager departemen FAT (kode jabatan berakhiran `-MGR`) | Finance (CCR) |
+| Staf departemen FAT (bukan `-MGR`) | Tidak ada (kartu Finance tidak tampil dan login ditolak) |
 | Departemen COM lainnya | Commercial, Customer Success |
 
 Membuka modul yang bukan haknya diarahkan ke `/?akses=modul`, sedangkan API-nya menjawab `403`.
@@ -434,7 +446,7 @@ Role dasar HRMS diambil dari **`b2_register.app_role`** (`HR`, `MANAGER`, `EMPLO
 | --- | --- |
 | **MID** | Semua halaman untuk akun bermodul MID (Direktur). |
 | **CRM** | Role CRM dari jabatan: Direktur & Manager of Customer Success → `manager_customer_success` (melihat semua tim), Sales Executive → `sales_executive`, Field Agent → `field_agent`. Daftar resmi di [`modules/crm/lib/auth/crm-role-map.ts`](modules/crm/lib/auth/crm-role-map.ts) menang bila data HR berbeda. Halaman yang tidak terdaftar di `route-access.ts` ditolak. |
-| **CCR** | **Customer Credit Risk** (Sales Overview, Upload, Customer Analytics, Overdue): `b2_register.resolved_role` = `MANAGEMENT` (Direktur otomatis MANAGEMENT). `STAFF` bisa unggah dokumen & mencatat follow-up sesuai penugasan. **Cost & Tax**: jabatan FAT di [`modules/ccr/lib/c2/roles.ts`](modules/ccr/lib/c2/roles.ts). Validasi/kunci periode hanya Manager of Accounting, Tax Manager, dan Direktur FAT. |
+| **CCR** | Hanya manager FAT (`*-MGR`) dan Director of Finance (`DIR-FAT`) yang bisa membuka CCR. Keduanya dianggap `MANAGEMENT` di dalam CCR ([`lib/landing-modules.ts`](lib/landing-modules.ts) `isCcrManagerPosition`, dipakai di landing page, layout `/ccr`, proxy `/api/ccr/*`, dan [`modules/ccr/lib/server/authorization.ts`](modules/ccr/lib/server/authorization.ts)). Staf FAT dan direktur lain ditolak. **Cost & Tax**: jabatan FAT di [`modules/ccr/lib/c2/roles.ts`](modules/ccr/lib/c2/roles.ts). Validasi/kunci periode hanya Manager of Accounting, Tax Manager, dan Direktur FAT. |
 
 Contoh mengubah role HRMS (tabel bersama MID, konfirmasi dulu ke pemiliknya):
 
@@ -630,7 +642,7 @@ Jangan `git push --force` ke `main` (menghapus commit anggota lain). Jangan comm
 | `ENOENT … -----BEGIN CERTIFICATE-----` | Isi sertifikat dimasukkan ke `DATABASE_CA_CERT_PATH`. Pindahkan ke `DATABASE_CA_CERT`. |
 | `function crypt(...) does not exist` saat login | Ekstensi `pgcrypto` belum ada di database. Jalankan `database/aiven/01_struktur_d1_d4.sql`. |
 | Diarahkan ke `/login?reason=akses` | Akun tidak punya modul di web ini (mis. akun IT, karena SMKI aplikasi terpisah) atau jabatan/departemennya kosong di `b2_register`. |
-| Diarahkan ke `/?akses=modul` | Membuka modul yang bukan hak akun (mis. akun Finance membuka HRMS). Lihat [9.1](#91-modul-per-akun-landing-page). |
+| Diarahkan ke `/?akses=modul` | Membuka modul yang bukan hak akun (mis. akun Finance membuka HRMS, atau staf FAT dan direktur selain `DIR-FAT` membuka CCR). Lihat [9.1](#91-modul-per-akun-landing-page). |
 | Diarahkan ke `/login?reason=idle` | Sesi HRMS berakhir karena tidak aktif 30 menit. Login ulang. |
 | `Work location is not configured for automatic logout` / `reason=location` | Data pegawai akun HRMS itu belum punya lokasi kerja. Isi lokasi kerja di profil pegawai atau tabel `d3_employee.work_location`. |
 | `/?akses=ditolak` ("That page is only available to HR or Managers") | Akun bukan HR/Manager di `b2_register.app_role`. Jika akunnya HR, cek apakah database sedang penuh/tidak terhubung (lihat baris di bawah) dan login ulang setelah role diubah. |

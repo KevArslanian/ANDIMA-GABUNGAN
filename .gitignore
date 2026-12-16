@@ -12,6 +12,11 @@
 
 # testing
 /coverage
+# sisa pengujian lokal (tes unit sementara, hasil test runner)
+/tests/
+/test/
+/test-results/
+/playwright-report/
 
 # next.js
 /.next/

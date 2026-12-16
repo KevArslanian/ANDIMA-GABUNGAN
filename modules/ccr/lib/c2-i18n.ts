@@ -1,11 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useLanguage } from "@/modules/ccr/lib/i18n/LanguageContext";
 
 export type Lang = "id" | "en";
-
-const STORAGE_KEY = "andima-c2-lang";
-const EVENT_NAME = "andima-c2-lang-change";
 
 const MONTHS_ID = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -17,49 +14,10 @@ const MONTHS_EN = [
   "July", "August", "September", "October", "November", "December",
 ];
 
+/** Bahasa halaman Cost & Tax mengikuti tombol EN/ID di header CCR (LanguageContext), bukan penyimpanan sendiri. */
 export function useLang() {
-  const [lang, setLangState] = useState<Lang>("id");
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "en" || saved === "id") {
-        setLangState(saved);
-      }
-    } catch {
-      // Abaikan jika storage tidak tersedia
-    }
-
-    const handleCustom = (event: Event) => {
-      const next = (event as CustomEvent<Lang>).detail;
-      if (next === "en" || next === "id") setLangState(next);
-    };
-
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY && (event.newValue === "en" || event.newValue === "id")) {
-        setLangState(event.newValue);
-      }
-    };
-
-    window.addEventListener(EVENT_NAME, handleCustom);
-    window.addEventListener("storage", handleStorage);
-    return () => {
-      window.removeEventListener(EVENT_NAME, handleCustom);
-      window.removeEventListener("storage", handleStorage);
-    };
-  }, []);
-
-  const setLang = useCallback((next: Lang) => {
-    setLangState(next);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Abaikan jika storage tidak tersedia
-    }
-    window.dispatchEvent(new CustomEvent<Lang>(EVENT_NAME, { detail: next }));
-  }, []);
-
-  return { lang, setLang, isEn: lang === "en" };
+  const { language, setLanguage } = useLanguage();
+  return { lang: language as Lang, setLang: setLanguage as (next: Lang) => void, isEn: language === "en" };
 }
 
 /** Menampilkan label bulan dalam ID/EN tanpa mengubah nilai periode asli ke API. */
