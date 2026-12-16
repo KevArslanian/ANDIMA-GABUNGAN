@@ -150,3 +150,6 @@ neon.env
 # Data D1-D4 untuk Aiven (berisi data pegawai; jangan di-commit)
 database/aiven/0[34]_*.sql
 database/aiven/editor-aiven/0[34]_*.sql
+tests/ccr/notifications.test.mjs
+tests/ccr/landing-modules.test.mjs
+/tests/ccr
