@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isCcrManagerPosition } from "@/lib/landing-modules";
 import { prisma } from "@/modules/ccr/lib/prisma";
 
 export type CcrRole = "STAFF" | "MANAGEMENT";
@@ -42,18 +43,21 @@ export async function getCcrProfile(
 
     let positionTitle: string | null = null;
     let departmentName: string | null = null;
-    // Web gabungan: jabatan selalu dibaca untuk menentukan Direktur (DIR-*), yang di CCR diperlakukan sebagai MANAGEMENT
-    // (sama seperti di CRM: Direktur memakai tampilan manajer). Tanpa ini card Finance Direktur berakhir di halaman ditolak.
-    const pos = reg.positionId
-      ? await prisma.d3Position.findUnique({ where: { id: reg.positionId } }).catch(() => null)
-      : null;
-    const isDirector = String(pos?.code ?? "").trim().toUpperCase().startsWith("DIR-");
+    // Web gabungan: CCR hanya untuk manager FAT (kode -MGR) dan Director of Finance (DIR-FAT), yang di CCR
+    // diperlakukan sebagai MANAGEMENT walaupun resolved_role di b2_register masih STAFF.
+    // Jabatan & departemen selalu dibaca untuk menentukan hal ini.
+    const [pos, dept] = await Promise.all([
+      reg.positionId
+        ? prisma.d3Position.findUnique({ where: { id: reg.positionId } }).catch(() => null)
+        : Promise.resolve(null),
+      reg.departmentId
+        ? prisma.d3Department.findUnique({ where: { id: reg.departmentId } }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    const isCcrManager = isCcrManagerPosition(pos?.code ?? null, dept?.code ?? null);
     if (options.includeOrgDetails !== false) {
       positionTitle = pos?.title ?? null;
-      if (reg.departmentId) {
-        const dept = await prisma.d3Department.findUnique({ where: { id: reg.departmentId } }).catch(() => null);
-        departmentName = dept?.name ?? null;
-      }
+      departmentName = dept?.name ?? null;
     }
     return {
       auth_user_id: reg.authUserId || reg.id || userId,
@@ -67,7 +71,7 @@ export async function getCcrProfile(
       position_code: pos?.code ?? null,
       department_name: departmentName,
       registration_status: reg.registrationStatus,
-      resolved_role: isDirector ? "MANAGEMENT" : role(reg.resolvedRole),
+      resolved_role: isCcrManager ? "MANAGEMENT" : role(reg.resolvedRole),
       is_active: Boolean(reg.isActive),
     };
   } catch {

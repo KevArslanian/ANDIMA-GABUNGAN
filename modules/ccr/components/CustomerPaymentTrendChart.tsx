@@ -261,8 +261,8 @@ function CustomerPaymentTrendChart({
                   </p>
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-xl border border-slate-200">
-                  <table className="w-full text-left text-xs">
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full min-w-[620px] text-left text-xs">
                     <thead className="bg-slate-50 text-xs font-bold text-slate-800 border-b border-slate-200">
                       <tr>
                         <th className="w-12 px-4 py-3 text-center">{t("common.colNo", "No")}</th>

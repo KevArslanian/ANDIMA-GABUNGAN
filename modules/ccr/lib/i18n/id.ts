@@ -14,12 +14,15 @@ export const id = {
     "switchToIndonesian": "Ganti bahasa ke bahasa Indonesia",
     "selectLanguage": "Pilih bahasa",
     "markAllRead": "Tandai semua dibaca",
-    "notifOverdueTitle": "Peringatan Faktur Jatuh Tempo",
-    "notifOverdueDesc": "3 faktur terlambat > 60 hari",
-    "notifDocTitle": "Dokumen Tervalidasi",
-    "notifDocDesc": "Laporan penjualan Oktober 2026",
-    "notifSettleTitle": "Pelunasan Tercatat",
-    "notifSettleDesc": "Pembayaran selesai untuk INV-1002"
+    "notifEmpty": "Belum ada notifikasi.",
+    "notifError": "Notifikasi gagal dimuat.",
+    "notifOverdue1": "Faktur {invoice} mulai terlambat",
+    "notifOverdue31": "Faktur {invoice} terlambat lebih dari 30 hari",
+    "notifOverdue61": "Faktur {invoice} terlambat lebih dari 60 hari",
+    "notifOverdueDays": "Terlambat {days} hari",
+    "notifPromiseDue": "Janji bayar {invoice} jatuh tempo hari ini",
+    "notifPromiseMissed": "Janji bayar {invoice} terlewat",
+    "notifPayment": "Pembayaran tercatat untuk {invoice}"
   },
   "auth": {
     "confirmLogoutTitle": "Konfirmasi Logout?",

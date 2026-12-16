@@ -1,7 +1,8 @@
 // Modul (card) yang tampil di landing page. Dasarnya aturan landing page Andima-MID
 // (branch feature/B2-login, app/landing-page/page.tsx): card yang tidak boleh diakses tidak ditampilkan.
 // Penyesuaian web gabungan: card Human Resources (HRMS) hanya untuk departemen HCC (Human Capital & Culture);
-// departemen lain hanya melihat modulnya sendiri.
+// departemen lain hanya melihat modulnya sendiri. Card Finance (CCR) hanya untuk manager FAT (kode -MGR)
+// dan Director of Finance (DIR-FAT), lihat isCcrManagerPosition.
 // MID memakai UUID jabatan/departemen; di sini dipakai kode dari d3_positions / d3_departments
 // (UUID Sales Executive di MID tidak ada di database, kodenya COM-SLS).
 
@@ -18,22 +19,41 @@ export type LandingAccessInput = {
 
 const upper = (value: string | null) => (value ?? "").trim().toUpperCase();
 
+/** Kode jabatan Director of Finance, Accounting & Digital Transformation. */
+const DIRECTOR_OF_FINANCE_CODE = "DIR-FAT";
+
+/**
+ * Akun yang boleh membuka modul Finance (CCR): manager departemen FAT (kode berakhiran -MGR)
+ * dan Director of Finance (DIR-FAT). Staf FAT dan Direktur lain tidak boleh.
+ */
+export function isCcrManagerPosition(positionCode: string | null, departmentCode: string | null): boolean {
+  const position = upper(positionCode);
+  if (position === DIRECTOR_OF_FINANCE_CODE) return true;
+  return upper(departmentCode) === "FAT" && position.endsWith("-MGR");
+}
+
 export function getLandingModules({ positionCode, departmentCode }: LandingAccessInput): LandingModuleId[] {
   const position = upper(positionCode);
   const department = upper(departmentCode);
   const only = (...ids: LandingModuleId[]) => LANDING_MODULE_ORDER.filter((id) => ids.includes(id));
 
-  // 1. Direktur: MID + modul bisnis (Commercial, Customer Success, Finance); tanpa IT dan Human Resources.
-  if (position.startsWith("DIR-")) return only("mid", "commercial", "customer_success", "finance");
+  // 1. Direktur: MID + Commercial + Customer Success; tanpa IT dan Human Resources.
+  //    Finance (CCR) hanya untuk Director of Finance (DIR-FAT).
+  if (position.startsWith("DIR-")) {
+    return isCcrManagerPosition(positionCode, departmentCode)
+      ? only("mid", "commercial", "customer_success", "finance")
+      : only("mid", "commercial", "customer_success");
+  }
   // 2. IT: SMKI dipisah menjadi aplikasi sendiri, jadi akun IT tidak punya modul di web ini (login ditolak).
   if (department === "IT" || position === "IT" || position.startsWith("IT-")) return [];
   // 3. Sales Executive & Manager of Customer Success: Commercial & Customer Success.
   if (position === "COM-SLS" || position === "COM-CS-MGR") return only("commercial", "customer_success");
   // 4. Field Agent: Commercial (CRM) saja, tanpa Customer Success.
   if (position === "COM-FA") return only("commercial");
-  // 5. Lainnya per departemen: HCC -> Human Resources, FAT -> Finance, COM -> Commercial & Customer Success.
+  // 5. Lainnya per departemen: HCC -> Human Resources, FAT -> Finance (hanya manager -MGR; staf FAT tanpa modul),
+  //    COM -> Commercial & Customer Success.
   if (department === "HCC") return only("hr");
-  if (department === "FAT") return only("finance");
+  if (department === "FAT") return isCcrManagerPosition(positionCode, departmentCode) ? only("finance") : [];
   if (department === "COM") return only("commercial", "customer_success");
   return [];
 }

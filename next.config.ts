@@ -16,6 +16,15 @@ const nextConfig: NextConfig = {
       ],
     }];
   },
+  // Halaman sisa CCR Cost & Tax (C2) tidak dipakai lagi di web gabungan. Filenya tetap ada, tetapi setiap akses
+  // langsung dialihkan ke Sales Overview di server, jadi halaman C2 tidak pernah sempat tampil.
+  async redirects() {
+    return ["dashboard", "data-upload", "evidence", "validation", "export-report"].map((page) => ({
+      source: `/ccr/${page}/:path*`,
+      destination: "/ccr/sales-overview",
+      permanent: false,
+    }));
+  },
   // D2 (Recruitment Pipeline): URL pendek ke halaman di app/squad-d2/src/app.
   async rewrites() {
     return [

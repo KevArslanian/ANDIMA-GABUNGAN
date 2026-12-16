@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Download, Eye, RefreshCw, Search, Trash2, X } from "lucide-react";
-import Sidebar from "@/modules/ccr/components/c2-sidebar";
+import Header from "@/modules/ccr/components/Header";
 import { amount, money, number, type Evidence, type MonthlySummary, type SalesRecord } from "@/modules/ccr/lib/c2-client";
 import { formatPeriodLabel, formatTimestamp, useLang, type Lang } from "@/modules/ccr/lib/c2-i18n";
 
@@ -126,58 +126,36 @@ export function Workspace({
   action?: ReactNode;
   embedded?: boolean;
 }) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Web gabungan: halaman Cost & Tax memakai sidebar dan header CCR yang sama dengan halaman CCR lain
+  // (AppShell + Header). Sidebar/header Cost & Tax lama (c2-sidebar.tsx) tidak dirender lagi.
+  const heading = (title || description || action) && (
+    <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="min-w-0">
+        {title && <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-950 sm:text-[32px]">{title}</h1>}
+        {description && <p className="mt-1 max-w-3xl text-sm font-medium leading-relaxed text-slate-700">{description}</p>}
+      </div>
+      {action}
+    </header>
+  );
 
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const custom = event as CustomEvent<boolean>;
-      setSidebarCollapsed(Boolean(custom.detail));
-    };
-    window.addEventListener("andima-sidebar-collapse", handler);
-    return () => window.removeEventListener("andima-sidebar-collapse", handler);
-  }, []);
+  const body = (
+    <main className="px-4 pb-10 pt-6 sm:px-8">
+      <div className="mx-auto max-w-[1560px]">
+        {heading}
+        <div className="space-y-6">{children}</div>
+      </div>
+    </main>
+  );
 
   if (embedded) {
-    return (
-      <div className="min-h-screen bg-[#f3f6fa] text-slate-800">
-        <main className="px-4 pb-10 pt-6 sm:px-8">
-          <div className="mx-auto max-w-[1560px]">
-            {(title || description || action) && (
-              <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  {title && <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-950 sm:text-[32px]">{title}</h1>}
-                  {description && <p className="mt-1 max-w-3xl text-sm font-medium leading-relaxed text-slate-700">{description}</p>}
-                </div>
-                {action}
-              </header>
-            )}
-            <div className="space-y-6">{children}</div>
-          </div>
-        </main>
-      </div>
-    );
+    return <div className="min-h-screen bg-[#f3f6fa] text-slate-800">{body}</div>;
   }
 
   return (
-    <div className="min-h-screen bg-[#f3f6fa] text-slate-800">
-      <Sidebar />
-      <main
-        className={`px-4 pb-10 pt-20 transition-[margin] duration-200 sm:px-8 ${
-          sidebarCollapsed ? "lg:ml-0" : "lg:ml-[260px]"
-        }`}
-      >
-        <div className="mx-auto max-w-[1560px]">
-          <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="font-heading text-2xl font-bold tracking-tight text-slate-950 sm:text-[32px]">{title}</h1>
-              <p className="mt-1 max-w-3xl text-sm font-medium leading-relaxed text-slate-700">{description}</p>
-            </div>
-            {action}
-          </header>
-          <div className="space-y-6">{children}</div>
-        </div>
-      </main>
-    </div>
+    <>
+      <Header pageName={title} />
+      <div className="flex-1 bg-[#f3f6fa] text-slate-800">{body}</div>
+    </>
   );
 }
 

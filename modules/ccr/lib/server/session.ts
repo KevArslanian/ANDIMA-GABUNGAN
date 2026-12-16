@@ -1,6 +1,6 @@
 import "server-only";
 // Sesi CCR di web gabungan: dari login HRMS (cookie sesi), menggantikan cookie auth_token (JWT_SECRET) CCR asli.
-// Hanya akun modul Finance (departemen FAT & Direktur, lib/landing-modules.ts). Hak di dalam CCR tetap aturan CCR:
+// Hanya akun modul Finance (manager FAT -MGR dan DIR-FAT, lib/landing-modules.ts). Hak di dalam CCR tetap aturan CCR:
 // resolved_role (C1) dan jabatan FAT (C2).
 import { getModuleUser } from "@/lib/module-access";
 import { prisma } from "@/modules/ccr/lib/prisma";
