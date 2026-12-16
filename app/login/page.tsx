@@ -359,7 +359,13 @@ export default function LoginPage() {
                   : isSigningIn ? 'SIGNING IN…' : 'LOGIN'}
               </button>
 
-              {/* MID menaruh tautan "Forgot password?" di sini; web gabungan memakai tautan registrasi. */}
+              {/* Lupa password lewat scan wajah (sama seperti PISD-B), lalu tautan registrasi web gabungan. */}
+              <Link
+                href="/forgot-password"
+                className="inline-block py-1 text-sm font-medium text-[#008CFF] hover:underline"
+              >
+                Forgot password?
+              </Link>
               <p className="text-sm font-medium text-[#334155]">
                 Don&apos;t have an account?{' '}
                 <Link href="/register" className="inline-block py-1 font-semibold text-[#008CFF] hover:underline">

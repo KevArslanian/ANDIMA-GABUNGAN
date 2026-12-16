@@ -111,7 +111,8 @@ function ShellLayout({ children, sidebarAccess }: { children: ReactNode; sidebar
 export default function AppShell({ children, sidebarAccess = null }: { children: ReactNode; sidebarAccess?: SidebarAccess | null }) {
   const pathname = usePathname();
   const isAppRoute = APP_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
-  const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname.startsWith("/auth/");
+  const isAuthRoute = pathname === "/login" || pathname === "/register" || pathname.startsWith("/auth/")
+    || pathname === "/forgot-password" || pathname.startsWith("/forgot-password/");
 
   // Every logout ends on /login, so the header's cached account is dropped there.
   useEffect(() => {
