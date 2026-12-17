@@ -107,7 +107,7 @@ export default function Sidebar({
       } md:translate-x-0 ${
         isCollapsed
           ? "md:w-0 md:p-0 md:overflow-hidden md:opacity-0 pointer-events-none"
-          : "w-[250px] p-4 md:opacity-100"
+          : "w-[250px] p-4 md:opacity-100 overflow-y-auto"
       }`}
     >
       {/* Top Section: Brand Header & Navigation */}

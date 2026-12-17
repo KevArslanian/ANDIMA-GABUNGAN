@@ -14,12 +14,15 @@ export const en = {
     "switchToIndonesian": "Switch language to Indonesian",
     "selectLanguage": "Select language",
     "markAllRead": "Mark all read",
-    "notifOverdueTitle": "Overdue Invoice Alert",
-    "notifOverdueDesc": "3 invoices overdue > 60 days",
-    "notifDocTitle": "Document Validated",
-    "notifDocDesc": "Sales report October 2026",
-    "notifSettleTitle": "Settlement Recorded",
-    "notifSettleDesc": "Payment completed for INV-1002"
+    "notifEmpty": "No notifications yet.",
+    "notifError": "Notifications could not be loaded.",
+    "notifOverdue1": "Invoice {invoice} is now overdue",
+    "notifOverdue31": "Invoice {invoice} overdue more than 30 days",
+    "notifOverdue61": "Invoice {invoice} overdue more than 60 days",
+    "notifOverdueDays": "{days} days overdue",
+    "notifPromiseDue": "Promise to pay for {invoice} is due today",
+    "notifPromiseMissed": "Promise to pay for {invoice} was missed",
+    "notifPayment": "Payment recorded for {invoice}"
   },
   "auth": {
     "confirmLogoutTitle": "Confirm Logout?",

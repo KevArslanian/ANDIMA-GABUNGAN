@@ -4,7 +4,8 @@ import AppShell from "@/modules/ccr/components/appshell";
 import { getModuleUser, type ModuleUser } from "@/lib/module-access";
 import "@/modules/ccr/ccr.css";
 
-// CCR di web gabungan: login HRMS + modul Finance (departemen FAT & Direktur; lib/landing-modules.ts).
+// CCR di web gabungan: login HRMS + modul Finance, hanya manager FAT (kode -MGR) dan Director of Finance (DIR-FAT)
+// (lib/landing-modules.ts, isCcrManagerPosition). Keduanya dianggap MANAGEMENT di CCR (authorization.ts).
 // Hak di dalam CCR tetap aturan CCR asli: C1 (Sales Overview, Overdue, dokumen) untuk resolved_role MANAGEMENT,
 // C2 (Tax & Cost) untuk jabatan FAT (modules/ccr/lib/c2/roles.ts).
 export default async function CcrLayout({ children }: { children: ReactNode }) {
