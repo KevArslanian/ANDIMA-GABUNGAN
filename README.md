@@ -24,7 +24,7 @@
 6. [Menjalankan di Komputer Lokal](#6-menjalankan-di-komputer-lokal)
 7. [Environment Variables](#7-environment-variables)
 8. [Database](#8-database)
-9. [Login, Modul & Hak Akses](#9-login-modul--hak-akses)
+9. [Login, Modul & Hak Akses](#9-login-modul--hak-akses) (termasuk [lupa password & ganti password profil MID](#94-lupa-password-scan-wajah--ganti-password-profil-mid))
 10. [Script NPM & Pengujian](#10-script-npm--pengujian)
 11. [Integrasi API MID](#11-integrasi-api-mid)
 12. [CI GitHub Actions](#12-ci-github-actions)
@@ -52,7 +52,7 @@ Repository ini menggabungkan empat sistem angkatan menjadi **satu aplikasi Next.
 | **Human Resources** | HRMS (Human Resource Management System) | Andima-HRMS | HR → `/face-biometric-attendance`, lainnya → `/employees` |
 | **Finance** | CCR (Customer Credit Risk, Cost & Tax) | Andima-POS / Andima-CCR | Hanya manager FAT (`*-MGR`) dan Director of Finance (`DIR-FAT`). Semua masuk ke `/ccr/sales-overview` (Customer Credit Risk) |
 
-Alur pengguna: **`/login` → landing page (`/`) → kartu modul yang boleh dibuka** (lihat [bagian 9](#9-login-modul--hak-akses)). SMKI sudah dipisah menjadi aplikasi sendiri, jadi akun departemen IT tidak punya modul di web ini dan login-nya ditolak.
+Alur pengguna: **`/login` → landing page (`/`) → kartu modul yang boleh dibuka** (lihat [bagian 9](#9-login-modul--hak-akses)). Pengguna yang lupa password bisa memakai tautan **Forgot password?** di halaman login untuk reset lewat scan wajah (lihat [9.4](#94-lupa-password-scan-wajah--ganti-password-profil-mid)). SMKI sudah dipisah menjadi aplikasi sendiri, jadi akun departemen IT tidak punya modul di web ini dan login-nya ditolak.
 
 ---
 
@@ -76,6 +76,8 @@ Satu lonceng notifikasi di navbar HRMS menggabungkan notifikasi tiket karyawan, 
 | `/mid/dashboard` | Ringkasan lintas departemen: metrik penjualan (revenue, cost, profit, outstanding), rata-rata KPI, tabel isu |
 | `/mid/dashboard/sales-performance` | Tren Sales & Cost Performance dan tabel outstanding payment |
 | `/mid/dashboard/issue-board` | Papan isu lintas modul dengan grafik prioritas, aging, departemen, dan jatuh tempo |
+| `/mid/dashboard/profile` | Profil pengguna MID (nama, departemen, posisi, email, nomor telepon), dibuka dari nama/avatar di header MID |
+| `/mid/dashboard/profile/update-password` | Ganti password dari profil MID (lihat [9.4](#94-lupa-password-scan-wajah--ganti-password-profil-mid)) |
 
 Data dibaca lewat `/api/mid/*` dengan cookie sesi. Terjemahan teks dinamis memakai **Azure Translator** (opsional, `/api/mid/translate`). Aktivitas pengguna dicatat ke tabel `b1_activity` lewat `/api/activity`, dan login harian dicatat ke `b3_log_login` (keduanya dibaca SMKI).
 
@@ -198,6 +200,7 @@ ANDIMA-GABUNGAN/
 ├── app/                                   # Halaman & API (App Router)
 │   ├── page.tsx                           #   landing page: kartu modul sesuai akun
 │   ├── login/, register/                  #   login & registrasi akun (b2_register)
+│   ├── forgot-password/                   #   lupa password: input email → scan wajah → password baru
 │   ├── manajemen-posisi-dan-kompetensi/   #   HRMS: Manajemen Posisi & Kompetensi
 │   ├── squad-d2/src/                      #   HRMS: Recruitment, URL pendek lewat rewrite di next.config.ts
 │   ├── employees/, attendance/, feedback-reward/, employee-report-ticket/, …   # HRMS: Manajemen Karyawan
@@ -210,6 +213,7 @@ ANDIMA-GABUNGAN/
 │       ├── mid/, crm/, ccr/               #   API MID, CRM, CCR
 │       ├── db/[...path]/                  #   lapisan database bersama (/api/db)
 │       ├── activity/, login-log/          #   log aktivitas & log login (dibaca SMKI)
+│       ├── password-reset/                #   API lupa password (scan wajah), tanpa login
 │       ├── modules/me/                    #   modul yang boleh dibuka akun aktif
 │       └── v1/integrations/mid/metrics/   #   endpoint integrasi MID (API key)
 ├── components/                            # Komponen HRMS bersama: Sidebar, AppShell, navbar, notifikasi, landing, UI
@@ -457,6 +461,47 @@ UPDATE public.b2_register SET app_role = 'HR' WHERE lower(email) = 'nama@andima.
 
 Setelah itu logout lalu login lagi.
 
+### 9.4 Lupa password (scan wajah) & ganti password profil MID
+
+Ada tiga cara mengganti password, dan ketiganya memperbarui kolom `password` di **`b2_register` (Aiven)** dengan hash bcrypt (`crypt(..., gen_salt('bf'))`). Tidak ada yang dikirim ke Supabase.
+
+| Cara | Halaman | Siapa | Syarat password baru |
+| --- | --- | --- | --- |
+| **Lupa password (scan wajah)** | `/forgot-password` (tautan *Forgot password?* di `/login`) | Semua akun `@andima.co.id` yang sudah registrasi wajah | 8–15 karakter, ada huruf, angka, dan karakter khusus; tidak boleh sama dengan password sekarang |
+| **Ganti password profil MID** | `/mid/dashboard/profile` → *Ganti Kata Sandi?* | Akun bermodul MID (sudah login) | Sama dengan di atas |
+| **Ganti password profil HRMS** | `/profile` (Performance & Training) | Akun HRMS (sudah login) | Minimal 10 karakter dan wajib memasukkan password saat ini ([`lib/db/auth.ts`](lib/db/auth.ts) `updatePassword`) |
+
+**Alur lupa password (scan wajah)** — disalin dari PISD-B, desain dan pesan error sama:
+
+1. **Input email** (`/forgot-password`). Email harus berakhiran `@andima.co.id` dan terdaftar di `b2_register`. Model AI pengenal wajah mulai diunduh begitu halaman ini dibuka, lalu disimpan di cache browser (IndexedDB).
+2. **Scan wajah** (`/forgot-password/face-verification`). Wajah dari kamera dicocokkan dengan template wajah akun itu di `d3_face_biometric_templates` (berdasarkan `auth_user_id`). Ambang kecocokan **0.50** (cosine similarity, median 3 descriptor terdekat). Jika cocok, server mengeluarkan token verifikasi yang berlaku **5 menit**.
+3. **Password baru** (`/forgot-password/face-verification/update-password`). Halaman ini hanya bisa dibuka dengan token verifikasi tersebut. Setelah berhasil, pengguna otomatis diarahkan ke `/login` dalam 3 detik.
+
+Hal yang perlu diketahui:
+
+- **Halaman dan API lupa password tidak butuh login** (`/forgot-password`, `POST /api/password-reset`). Ketiga halamannya tampil tanpa sidebar/navbar ([`components/AppShell.tsx`](components/AppShell.tsx)).
+- **Akun harus sudah registrasi wajah** di HRMS (`/biometric-enrollment`) dengan model `insightface-mobilenet-swish` (5–30 descriptor). Akun tanpa template wajah mendapat pesan *Face template is not registered for this email.*
+- **Kamera hanya bisa dipakai di `localhost` atau HTTPS** (lihat [14.3](#143-https-wajib-untuk-presensi-wajah--kamera-field-agent)).
+- **Batas percobaan per IP**: cek email 12 kali dan aksi lain 6 kali per 10 menit. Scan wajah tidak dibatasi. Batas ini disimpan di memori server, jadi di Vercel berlaku per instance.
+- **Bahasa EN/ID** mengikuti bahasa HRMS (cookie `andima-hrms-language`). Terjemahan semua teks dan pesan ada di [`app/forgot-password/i18n.tsx`](app/forgot-password/i18n.tsx).
+- **Tidak ada env tambahan.** Token verifikasi ditandatangani dengan `AUTH_SECRET` yang sudah ada.
+
+**Ganti password profil MID** — disalin dari Andima-MID (`/profile/update-password2`):
+
+- Nama/avatar di header MID membuka profil MID (`/mid/dashboard/profile`), bukan profil HRMS. Perubahan ini hanya di header MID ([`app/mid/dashboard/dashboard-shell.tsx`](app/mid/dashboard/dashboard-shell.tsx)).
+- Profil memakai sidebar dan header MID. Datanya dari `b2_register` + `d3_positions` + `d3_departments`, dan tidak bisa diubah kecuali password.
+- Form ganti password berisi *New Password* dan *Confirm Password* (tanpa password lama). Tombol **BACK** kembali ke profil MID, **CONFIRM** menyimpan. Kedua tombol nonaktif selama menyimpan dan setelah sukses.
+- Setelah sukses, pesan hijau tampil di atas tombol, lalu pengguna otomatis kembali ke profil MID setelah 3 detik. Sesi login tetap berlaku.
+- **Tidak ada batas ganti password 30 hari** seperti di Andima-MID, karena `b2_register` tidak punya kolom tanggal terakhir ganti password. Menambahkannya butuh kolom/tabel baru di Aiven dan persetujuan tim.
+
+| File | Isi |
+| --- | --- |
+| [`app/forgot-password/`](app/forgot-password) | Tiga halaman lupa password, [`resetFlow.ts`](app/forgot-password/resetFlow.ts) (aturan email/password & kunci session storage), [`human-model.ts`](app/forgot-password/human-model.ts) (konfigurasi model wajah), [`i18n.tsx`](app/forgot-password/i18n.tsx) |
+| [`app/api/password-reset/route.ts`](app/api/password-reset/route.ts) | Aksi `check-email`, `check-password`, `verify-face`, `complete` |
+| [`app/mid/dashboard/profile/`](app/mid/dashboard/profile) | Halaman profil MID dan halaman ganti password |
+| [`modules/mid/components/profile/ProfileContent.tsx`](modules/mid/components/profile/ProfileContent.tsx) | Isi halaman profil MID |
+| [`app/api/mid/profile/route.ts`](app/api/mid/profile/route.ts), [`app/api/mid/profile-password/route.ts`](app/api/mid/profile-password/route.ts) | API data profil dan ganti password MID |
+
 ---
 
 ## 10. Script NPM & Pengujian
@@ -492,6 +537,8 @@ Untuk Performance & Training (workflow kedua): `npx eslint 'app/(d4)' app/api/d4
 | `GET /api/v1/integrations/mid/metrics` | `Authorization: Bearer <MID_INTEGRATION_API_KEY>` atau header `x-api-key` | Metrik Recruitment HRMS untuk MID |
 | `GET /api/ccr/v1/mid/escalations`, `…/sales-overview/macro`, `…/sales-overview/trend`, `…/finance-overview`, `…/overdue-invoices` | sesi login akun Finance | Data CCR untuk MID (alias `/api/ccr/v1/integrations/mid/*`) |
 | `GET /api/mid/dashboard`, `/api/mid/issue-board` | sesi login akun MID | Data halaman dashboard MID |
+| `GET /api/mid/profile`, `POST /api/mid/profile-password` | sesi login akun MID (`Authorization: Bearer <token login>`) | Data profil MID dan ganti password dari profil MID (lihat 9.4) |
+| `POST /api/password-reset` | tanpa login (dibatasi per IP) | Lupa password lewat scan wajah: `check-email`, `check-password`, `verify-face`, `complete` (lihat 9.4) |
 | `POST /api/activity`, `/api/login-log` | sesi login | Log aktivitas (`b1_activity`) dan log login (`b3_log_login`) yang dibaca SMKI |
 
 ---
