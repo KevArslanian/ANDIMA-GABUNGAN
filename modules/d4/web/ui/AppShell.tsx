@@ -115,7 +115,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   // An employee opens every other page from their own profile (View source), so it sits under My Performance, not a team menu.
   const current = !snapshot ? undefined : snapshot.role === "EMPLOYEE" ? EMPLOYEE_MENU.find(matches) ?? EMPLOYEE_MENU[0] : D4_MENU.find(matches);
   // /profile belongs to no menu; without this an employee's title would fall back to My Performance.
-  const section = pathname.startsWith("/profile") ? t("My Profile") : current ? t(current.label) : t("Performance & Training");
+  const changingPassword = pathname === "/profile/update-password";
+  const section = changingPassword ? t("Change Password")
+    : pathname.startsWith("/profile") ? t("My Profile")
+    : current ? t(current.label) : t("Performance & Training");
 
   // One title per section (WCAG 2.4.2), set only once the role is known so an employee never sees an HR menu name.
   useEffect(() => {
@@ -129,8 +132,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, [snapshot, section]);
 
+  if (changingPassword) return <main id="main">{children}</main>;
+
   // Latar & jarak tepi mengikuti halaman D3 (HrmsShell), supaya pindah modul tidak terasa berganti aplikasi.
-  return <div className="min-h-screen font-sans text-ink">
+  return <div className={`min-h-screen font-sans text-ink${pathname === "/profile" ? " bg-[#f1f3fc]" : ""}`}>
     <AppNavbar
       breadcrumbs={["HRMS", t("Performance & Training"), section]}
       accountHref="/profile"

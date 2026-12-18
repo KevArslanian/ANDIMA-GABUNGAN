@@ -1,17 +1,12 @@
 "use client";
 
-import { isAuthApiError } from "@supabase/supabase-js";
-import { useEffect, useState, type FormEvent } from "react";
-import { msg } from "../../../shared/text";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { createD4BrowserClient } from "../../../supabase/client";
 import { useD4, useSnapshot } from "../../data/D4DataProvider";
 import { departmentOf, employeeById, positionOf } from "../../data/selectors";
 import { useLanguage } from "../../i18n/LanguageProvider";
 import { roleLabel } from "../../ui/AppShell";
-import { FormError, TextField } from "../../ui/forms";
-import { PageHeader } from "../../ui/layout";
-import { Avatar, Button, Card, InfoGrid } from "../../ui/primitives";
-import { newPasswordProblem } from "./password";
 
 /**
  * Every account has a profile and changes its own password here (mas Bram via Gebi, 25 Nov 2026). Personal data stays
@@ -23,103 +18,45 @@ export function ProfilePage() {
   const { t } = useLanguage();
   const me = employeeById(snapshot, snapshot.actorEmployeeId);
   // The employee master has no email; the live account does. The preview has no account behind it.
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState<string | null>(null);
   useEffect(() => {
     if (mode !== "live") return;
     let active = true;
-    createD4BrowserClient().auth.getUser().then(({ data }) => { if (active) setEmail(data.user?.email ?? ""); }).catch(() => undefined);
+    createD4BrowserClient().auth.getUser().then(({ data }) => { if (active) setEmail(data.user?.email ?? ""); }).catch(() => { if (active) setEmail(""); });
     return () => { active = false; };
   }, [mode]);
-  const name = me?.fullName ?? (email || "-");
+  const name = me?.fullName?.trim() || email || "-";
+  const fields = [
+    [t("Name"), name, "profile-name"],
+    [t("Department"), departmentOf(snapshot, me)?.name, "info-department"],
+    [t("Position"), positionOf(snapshot, me)?.title, "info-position"],
+    [t("Account"), mode === "live" ? email ?? "…" : t("Tidak tersedia di pratinjau"), "info-email"],
+    [t("Employee ID"), me?.employeeId, "info-employee-id"],
+  ];
 
-  return <>
-    <PageHeader title={t("My Profile")} subtitle={t("Data akun Anda di HRMS. Data diri diubah oleh HR; password Anda ubah sendiri di sini.")} />
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
-      <Card testId="profile">
-        <div className="mb-6 flex items-center gap-4">
-          <Avatar name={name} size="lg" />
-          <div className="min-w-0">
-            <h2 data-testid="profile-name" className="truncate font-display text-xl font-semibold text-ink">{name}</h2>
-            <p data-testid="profile-role" className="text-sm text-ink-2">{t(roleLabel[snapshot.role] ?? "-")}</p>
-          </div>
-        </div>
-        <InfoGrid items={[
-          { label: t("Employee ID"), testId: "employee-id", value: me?.employeeId ?? "-" },
-          { label: t("Email"), testId: "email", value: mode === "live" ? email || "-" : t("Tidak tersedia di pratinjau") },
-          { label: t("Position"), testId: "position", value: positionOf(snapshot, me)?.title ?? "-" },
-          { label: t("Department"), testId: "department", value: departmentOf(snapshot, me)?.name ?? "-" },
-        ]} />
-      </Card>
-      <ChangePassword />
+  return <div>
+    <div className="mb-4 px-2 sm:px-3">
+      <h1 data-testid="page-title" className="text-2xl font-bold text-black sm:text-[28px]">{t("User profile")}</h1>
+      <p className="mt-1 text-sm text-slate-600">{t("You can only change your password here.")}</p>
     </div>
-  </>;
-}
-
-type Errors = { current?: string; next?: string; confirm?: string; form?: string };
-
-function ChangePassword() {
-  const { mode, notify } = useD4();
-  const { t } = useLanguage();
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [errors, setErrors] = useState<Errors>({});
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const problem = newPasswordProblem(current, next);
-    const found: Errors = {
-      current: current ? undefined : t("Password saat ini wajib diisi."),
-      next: problem && t(problem),
-      confirm: !problem && confirm !== next ? t("Konfirmasi password tidak sama.") : undefined,
-    };
-    setErrors(found);
-    if (found.current || found.next || found.confirm) return;
-    setBusy(true);
-    const result = mode === "live" ? await changeLivePassword(current, next) : {};
-    setBusy(false);
-    if (result.current || result.next || result.form) {
-      setErrors({ current: result.current && t(result.current), next: result.next && t(result.next), form: result.form && t(result.form) });
-      return;
-    }
-    setCurrent(""); setNext(""); setConfirm("");
-    notify("success", mode === "live" ? t("Password berhasil diubah.") : t("Pratinjau: password tidak benar-benar diubah."));
-  }
-
-  return <Card title={t("Change Password")} testId="change-password">
-    <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
-      <FormError message={errors.form ?? ""} />
-      <TextField label={t("Current password")} testId="current-password" type="password" autoComplete="current-password" required
-        value={current} onChange={(event) => setCurrent(event.target.value)} error={errors.current} />
-      <TextField label={t("New password")} testId="new-password" type="password" autoComplete="new-password" required
-        value={next} onChange={(event) => setNext(event.target.value)} error={errors.next} helper={t("Minimal 10 karakter, berisi huruf, angka, dan karakter khusus.")} />
-      <TextField label={t("Confirm new password")} testId="confirm-password" type="password" autoComplete="new-password" required
-        value={confirm} onChange={(event) => setConfirm(event.target.value)} error={errors.confirm} />
-      <div className="flex justify-end pt-1">
-        <Button type="submit" data-testid="btn-change-password" disabled={busy}>{busy ? t("Menyimpan…") : t("Change Password")}</Button>
+    <section data-testid="card-profile" className="grid grid-cols-1 rounded-xl bg-white p-5 shadow-sm sm:grid-cols-2 sm:grid-rows-[auto_1fr] sm:p-6">
+      <dl className="space-y-4 border-b border-slate-300 py-6 sm:row-span-2 sm:border-r sm:border-b-0 sm:py-0 sm:pr-8 lg:pr-12">
+        {fields.map(([label, value, testId]) => <div key={testId}>
+          <dt className="mb-1.5 text-lg font-semibold text-black">{label}</dt>
+          <dd data-testid={testId} className="flex min-h-[43px] items-center rounded-lg bg-[#edf4f8] px-3 py-2 text-sm text-gray-600 [overflow-wrap:anywhere]">{value || "-"}</dd>
+        </div>)}
+      </dl>
+      <div className="row-start-1 mx-2 flex flex-col items-center border-b border-slate-400 pb-5 sm:col-start-2 sm:mx-6 sm:pt-2 lg:mx-10">
+        <div aria-hidden="true" className="grid size-28 place-items-center rounded-full border border-emerald-800/20 bg-[#d2e9df] text-6xl font-semibold text-emerald-800">{name.charAt(0).toUpperCase()}</div>
+        <p className="mt-2 text-sm font-medium text-slate-600">
+          <span className="sr-only">{t("Role")}: </span><span data-testid="profile-role">{t(roleLabel[snapshot.role] ?? "-")}</span>
+        </p>
       </div>
-    </form>
-  </Card>;
-}
-
-/**
- * Web gabungan: password lama diperiksa oleh server saat updateUser (lib/db/auth.ts), bukan dengan login ulang,
- * karena login ulang membuat sesi baru yang langsung dikeluarkan oleh auto-logout D3.
- */
-async function changeLivePassword(current: string, next: string): Promise<Omit<Errors, "confirm">> {
-  try {
-    const auth = createD4BrowserClient().auth;
-    const email = (await auth.getUser()).data.user?.email;
-    if (!email) return { form: msg("Sesi berakhir. Silakan login ulang.") };
-    // current_password only counts when the project requires it for a password change; otherwise it is ignored.
-    const { error } = await auth.updateUser({ password: next, current_password: current });
-    if (!error) return {};
-    if (error.code === "invalid_credentials") return { current: msg("Password saat ini salah.") };
-    if (error.code === "same_password") return { next: msg("Password baru harus berbeda dari password saat ini.") };
-    if (error.code === "weak_password") return { next: msg("Password ditolak server karena terlalu lemah. Pakai password lain.") };
-    return { form: isAuthApiError(error) ? error.message : msg("Tidak dapat menghubungi server login. Coba lagi.") };
-  } catch {
-    return { form: msg("Tidak dapat menghubungi server login. Coba lagi.") };
-  }
+      <div className="mx-2 pt-4 sm:mx-6 sm:pt-6 lg:mx-10">
+        <p className="mb-1.5 text-lg font-semibold text-black">{t("Password")}</p>
+        <div aria-hidden="true" className="flex h-[43px] items-center rounded-lg bg-[#edf4f8] px-3 text-sm text-gray-500">••••••••••••••</div>
+        <Link href="/profile/update-password" className="inline-flex min-h-10 items-center rounded px-2 font-[family-name:var(--font-poppins)] text-xs font-semibold text-slate-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700">{t("Change Password?")}</Link>
+      </div>
+    </section>
+  </div>;
 }

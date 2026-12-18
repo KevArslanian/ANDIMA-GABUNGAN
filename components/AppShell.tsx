@@ -67,6 +67,9 @@ function ShellLayout({ children, sidebarAccess }: { children: ReactNode; sidebar
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isMobileOpen, closeMobileSidebar]);
 
+  // Keep the HRMS session guards mounted while the password form occupies the whole screen.
+  if (pathname === "/profile/update-password") return children;
+
   return (
     <div className="min-h-screen bg-slate-50/50 lg:flex lg:items-start">
       {/* 1. Sidebar desktop */}
